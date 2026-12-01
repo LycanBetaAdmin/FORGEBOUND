@@ -17,20 +17,15 @@ import java.util.List;
 import java.util.Locale;
 
 import static com.forgebound.client.ForgeUi.*;
-import static com.forgebound.client.RuneUi.BAD;
-import static com.forgebound.client.RuneUi.FAINT;
-import static com.forgebound.client.RuneUi.GOLD_INK;
-import static com.forgebound.client.RuneUi.INK;
-import static com.forgebound.client.RuneUi.VIOLET_INK;
 
 /**
- * The Ruinforged Crucible (FORGEBOUND's Disassembly Forge) on a parchment page (textures/gui/rune_crucible.png): gear in
- * the rune circle, coal below it, a violet flame beside it, an arrow that fills as it melts and a stone plate with the 3x2
- * recovery grid. Before melting, the empty grid slots show what will come back (faded, with the expected amount).
+ * The Ruinforged Crucible (FORGEBOUND's Disassembly Forge) in molten blackstone (textures/gui/station_crucible.png): gear
+ * over a violet flame and its coal, a bowl that fills as the gear melts and ingot moulds for the 3x2 recovery grid. Before melting, the empty grid slots show what will come back (faded, with the expected amount).
  */
 public class CrucibleScreen extends AbstractContainerScreen<CrucibleMenu> {
-    private static final ResourceLocation TEX = Forgebound.id("textures/gui/rune_crucible.png");
-    private static final int W = 212, H = 228, TEX_H = 246, FLAME_X = 28, FLAME_Y = 59, ARROW_X = 97, ARROW_Y = 60, ARROW_W = 25, INFO_Y = 106;
+    private static final ResourceLocation TEX = Forgebound.id("textures/gui/station_crucible.png");
+    private static final int W = 212, H = 228, TEX_H = 262, FLAME_X = 33, FLAME_Y = 66, BOWL_X = 66, BOWL_Y = 60, INFO_Y = 107;
+    private static final int INK = 0xF2DFFF, FAINT = 0x9A86B4, BAD = 0xFF7A7A, GOLD_INK = 0xFFB347, VIOLET_INK = 0xD9B8FF, VEIL = 0xA85A4D66;
 
     public CrucibleScreen(CrucibleMenu menu, Inventory inv, Component name) {
         super(menu, inv, name);
@@ -82,23 +77,22 @@ public class CrucibleScreen extends AbstractContainerScreen<CrucibleMenu> {
         }
         smallCentered(g, line1, W / 2, INFO_Y, color1);
         if (line2 != null) smallCentered(g, line2, W / 2, INFO_Y + 9, color2);
-        smallCentered(g, Component.translatable("screen.forgebound.crucible.output"), CrucibleMenu.OUT_X + 26, 35, VIOLET_INK);
+        smallCentered(g, Component.translatable("screen.forgebound.crucible.output"), CrucibleMenu.OUT_X + 26, 34, VIOLET_INK);
     }
 
     @Override
     protected void renderBg(GuiGraphics g, float partial, int mouseX, int mouseY) {
         int x = leftPos, y = topPos;
         g.blit(TEX, x, y, 0, 0, W, H, W, TEX_H);
-        g.blit(TEX, x + 50, y + 35, 30, H, 16, 16, W, TEX_H); // carved runes in the unused sockets
-        g.blit(TEX, x + 73, y + 58, 30, H, 16, 16, W, TEX_H);
         // the flame burns down as the fuel runs out
-        g.blit(TEX, x + FLAME_X, y + FLAME_Y, 50, H, 14, 14, W, TEX_H);
+        g.blit(TEX, x + FLAME_X, y + FLAME_Y, 0, H, 14, 14, W, TEX_H);
         if (menu.lit()) {
             int fh = Math.max(1, Math.round(14 * menu.burnFraction()));
-            g.blit(TEX, x + FLAME_X, y + FLAME_Y + 14 - fh, 66, H + 14 - fh, 14, fh, W, TEX_H);
+            g.blit(TEX, x + FLAME_X, y + FLAME_Y + 14 - fh, 16, H + 14 - fh, 14, fh, W, TEX_H);
         }
-        int done = Math.round(ARROW_W * menu.progressFraction());
-        if (done > 0) g.blit(TEX, x + ARROW_X, y + ARROW_Y, 0, H, done, 13, W, TEX_H);
+        // the melt rises in the bowl
+        int melt = Math.round(30 * menu.progressFraction());
+        if (melt > 0) g.blit(TEX, x + BOWL_X, y + BOWL_Y + 30 - melt, 40, H + 30 - melt, 36, melt, W, TEX_H);
         hint(g, menu.slots.get(RuinforgedCrucibleBlockEntity.INPUT), new ItemStack(Items.IRON_SWORD), null);
         hint(g, menu.slots.get(RuinforgedCrucibleBlockEntity.FUEL), new ItemStack(Items.COAL), null);
         // recovery preview in the empty output slots
@@ -114,7 +108,7 @@ public class CrucibleScreen extends AbstractContainerScreen<CrucibleMenu> {
 
     private void hint(GuiGraphics g, Slot s, ItemStack stack, String amount) {
         if (s.hasItem()) return;
-        RuneUi.ghost(g, leftPos + s.x, topPos + s.y, stack);
+        StationUi.ghost(g, VEIL, leftPos + s.x, topPos + s.y, stack);
         if (amount == null) return;
         g.pose().pushPose();
         g.pose().translate(0, 0, 210);

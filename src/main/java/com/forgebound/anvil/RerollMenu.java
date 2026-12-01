@@ -35,6 +35,9 @@ public class RerollMenu extends AbstractContainerMenu {
     public static final int INV_Y = ForgeAnvilMenu.INV_Y;
     public static final int BUTTON_REROLL = 1, BUTTON_SEAL = 20, BUTTON_REFORGE_TAB = 100;
 
+    /** Socket positions (StationUi.REROLL): the materials sit on the wheel's diagonals. */
+    public static final int GEAR_X = 118, GEAR_Y = 64, LEFT_X = 92, RIGHT_X = 144, TOP_Y = 38, BOTTOM_Y = 90, RESULT_X = 191, RESULT_Y = 61;
+
     private final ContainerLevelAccess access;
     private final Player player;
     private final Container container = new SimpleContainer(SIZE) {
@@ -55,7 +58,7 @@ public class RerollMenu extends AbstractContainerMenu {
         super(ModContent.REROLL_MENU.get(), id);
         this.access = access;
         this.player = inv.player;
-        addSlot(new Slot(container, GEAR, EngraveMenu.GEAR_X, EngraveMenu.GEAR_Y) {
+        addSlot(new Slot(container, GEAR, GEAR_X, GEAR_Y) {
             @Override
             public boolean mayPlace(ItemStack stack) {
                 return GearType.isGear(stack);
@@ -66,10 +69,10 @@ public class RerollMenu extends AbstractContainerMenu {
                 return 1;
             }
         });
-        addSlot(material(DICE, EngraveMenu.LEFT_X, EngraveMenu.GEAR_Y));
-        addSlot(material(ESSENCE, EngraveMenu.RIGHT_X, EngraveMenu.GEAR_Y));
-        addSlot(material(CRYSTAL, EngraveMenu.GEAR_X, EngraveMenu.TOP_Y));
-        addSlot(material(RUNE, EngraveMenu.GEAR_X, EngraveMenu.BOTTOM_Y));
+        addSlot(material(DICE, LEFT_X, TOP_Y));
+        addSlot(material(ESSENCE, RIGHT_X, TOP_Y));
+        addSlot(material(CRYSTAL, LEFT_X, BOTTOM_Y));
+        addSlot(material(RUNE, RIGHT_X, BOTTOM_Y));
         for (int r = 0; r < 3; r++) for (int c = 0; c < 9; c++) addSlot(new Slot(inv, c + r * 9 + 9, EngraveMenu.INV_X + c * 18, INV_Y + r * 18));
         for (int c = 0; c < 9; c++) addSlot(new Slot(inv, c, EngraveMenu.INV_X + c * 18, INV_Y + 58));
         addDataSlots(seals);

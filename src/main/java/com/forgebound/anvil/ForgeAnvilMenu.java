@@ -36,6 +36,9 @@ public class ForgeAnvilMenu extends AbstractContainerMenu {
     public static final int GEAR = 0, SHARD = 1, METAL = 2, DUST = 3, CORE = 4, SIZE = 5;
     public static final int INV_Y = EngraveMenu.INV_Y, INV_X = EngraveMenu.INV_X;
 
+    /** Socket positions (StationUi.REFORGE): the materials stand in a row, 32 apart. */
+    public static final int GEAR_X = 104, GEAR_Y = 50, RESULT_X = 192, MAT_X = 100, MAT_Y = 88;
+
     private final ContainerLevelAccess access;
     private final Player player;
     private final Container container = new SimpleContainer(SIZE) {
@@ -57,7 +60,7 @@ public class ForgeAnvilMenu extends AbstractContainerMenu {
         super(ModContent.FORGE_ANVIL_MENU.get(), id);
         this.access = access;
         this.player = inv.player;
-        addSlot(new Slot(container, GEAR, EngraveMenu.GEAR_X, EngraveMenu.GEAR_Y) {
+        addSlot(new Slot(container, GEAR, GEAR_X, GEAR_Y) {
             @Override
             public boolean mayPlace(ItemStack stack) {
                 return GearType.isGear(stack);
@@ -68,10 +71,10 @@ public class ForgeAnvilMenu extends AbstractContainerMenu {
                 return 1;
             }
         });
-        addSlot(material(SHARD, EngraveMenu.LEFT_X, EngraveMenu.GEAR_Y));
-        addSlot(material(METAL, EngraveMenu.GEAR_X, EngraveMenu.TOP_Y));
-        addSlot(material(DUST, EngraveMenu.RIGHT_X, EngraveMenu.GEAR_Y));
-        addSlot(material(CORE, EngraveMenu.GEAR_X, EngraveMenu.BOTTOM_Y));
+        addSlot(material(SHARD, MAT_X, MAT_Y));
+        addSlot(material(METAL, MAT_X + 32, MAT_Y));
+        addSlot(material(DUST, MAT_X + 64, MAT_Y));
+        addSlot(material(CORE, MAT_X + 96, MAT_Y));
         for (int r = 0; r < 3; r++) for (int c = 0; c < 9; c++) addSlot(new Slot(inv, c + r * 9 + 9, EngraveMenu.INV_X + c * 18, INV_Y + r * 18));
         for (int c = 0; c < 9; c++) addSlot(new Slot(inv, c, EngraveMenu.INV_X + c * 18, INV_Y + 58));
         addDataSlots(data);

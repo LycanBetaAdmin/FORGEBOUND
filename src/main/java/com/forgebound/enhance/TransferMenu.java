@@ -33,6 +33,8 @@ import java.util.Map;
 public class TransferMenu extends AbstractContainerMenu {
     public static final int SOURCE = 0, TARGET = 1, SHARD = 2, DUST = 3, SIZE = 4;
     public static final int INV_Y = EngraveMenu.INV_Y;
+    /** Socket positions (StationUi.TRANSFER). */
+    public static final int SOURCE_X = 106, TARGET_X = 190, GATE_Y = 58, SHARD_X = 134, DUST_X = 162, MAT_Y = 96;
     public static final int BUTTON_TRANSFER = 1, BUTTON_ENGRAVE_TAB = 100, BUTTON_ENHANCE_TAB = 102;
 
     private final ContainerLevelAccess access;
@@ -51,15 +53,15 @@ public class TransferMenu extends AbstractContainerMenu {
     public TransferMenu(int id, Inventory inv, ContainerLevelAccess access) {
         super(ModContent.TRANSFER_MENU.get(), id);
         this.access = access;
-        addSlot(gearSlot(SOURCE, EngraveMenu.GEAR_X, EngraveMenu.GEAR_Y));
-        addSlot(gearSlot(TARGET, EngraveMenu.RESULT_X, EngraveMenu.GEAR_Y));
-        addSlot(new Slot(container, SHARD, EngraveMenu.LEFT_X, EngraveMenu.GEAR_Y) {
+        addSlot(gearSlot(SOURCE, SOURCE_X, GATE_Y));
+        addSlot(gearSlot(TARGET, TARGET_X, GATE_Y));
+        addSlot(new Slot(container, SHARD, SHARD_X, MAT_Y) {
             @Override
             public boolean mayPlace(ItemStack stack) {
                 return stack.is(ModContent.ARCANE_SHARD.get());
             }
         });
-        addSlot(new Slot(container, DUST, EngraveMenu.RIGHT_X, EngraveMenu.GEAR_Y) {
+        addSlot(new Slot(container, DUST, DUST_X, MAT_Y) {
             @Override
             public boolean mayPlace(ItemStack stack) {
                 return stack.is(ModContent.CRYSTAL_DUST.get());

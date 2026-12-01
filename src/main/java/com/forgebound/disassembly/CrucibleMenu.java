@@ -38,7 +38,7 @@ public class CrucibleMenu extends AbstractContainerMenu {
         this.container = container;
         this.data = data;
         container.startOpen(inv.player);
-        addSlot(new Slot(container, INPUT, 50, 58) {
+        addSlot(new Slot(container, INPUT, 32, 42) {
             @Override
             public boolean mayPlace(ItemStack stack) {
                 return CoreMaterials.isGear(stack);
@@ -49,7 +49,7 @@ public class CrucibleMenu extends AbstractContainerMenu {
                 return 1;
             }
         });
-        addSlot(new Slot(container, FUEL, 50, 81) {
+        addSlot(new Slot(container, FUEL, 32, 86) {
             @Override
             public boolean mayPlace(ItemStack stack) {
                 return isFuel(stack);
