@@ -160,7 +160,7 @@ public class EnhanceScreen extends AbstractContainerScreen<EnhanceMenu> {
             for (int s = EnhanceMenu.SHARD; s <= EnhanceMenu.DUST; s++) {
                 Slot slot = menu.slots.get(s);
                 int need = menu.need(s, next());
-                tinyCentered(g, Component.literal(menu.count(s) + "/" + need), slot.x + (s == EnhanceMenu.SHARD ? 4 : 12), slot.y + 20, menu.count(s) >= need ? OK : BAD);
+                socketCount(g, Component.literal(menu.count(s) + "/" + need), slot.x, slot.y, menu.count(s) >= need ? OK : BAD);
             }
         }
         heading(g, font, Component.translatable("screen.forgebound.enhance.engraved"));

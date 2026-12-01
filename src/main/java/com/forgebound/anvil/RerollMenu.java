@@ -2,6 +2,7 @@ package com.forgebound.anvil;
 
 import com.forgebound.ForgeboundConfig;
 import com.forgebound.content.ModContent;
+import com.forgebound.enhance.EngraveMenu;
 import com.forgebound.tier.GearType;
 import com.forgebound.tier.Tier;
 import com.forgebound.tier.Tiers;
@@ -25,7 +26,7 @@ import net.minecraft.world.item.ItemStack;
 import java.util.List;
 
 /**
- * The Forge Anvil's Reroll tab: equipment on top, Fortune Dice and Soul Essence below (cost by tier), an optional
+ * The Forge Anvil's Reroll tab: equipment in the centre, Fortune Dice and Soul Essence beside it (cost by tier), an optional
  * Fortune Crystal (premium roll: skips the base pool) and Sealing Runes (one per attribute kept). Buttons: 1 = reroll,
  * 20/21 = seal or unseal the first/second Unique Attribute, 100 = back to the Reforge tab.
  */
@@ -54,7 +55,7 @@ public class RerollMenu extends AbstractContainerMenu {
         super(ModContent.REROLL_MENU.get(), id);
         this.access = access;
         this.player = inv.player;
-        addSlot(new Slot(container, GEAR, 97, 44) {
+        addSlot(new Slot(container, GEAR, EngraveMenu.GEAR_X, EngraveMenu.GEAR_Y) {
             @Override
             public boolean mayPlace(ItemStack stack) {
                 return GearType.isGear(stack);
@@ -65,12 +66,12 @@ public class RerollMenu extends AbstractContainerMenu {
                 return 1;
             }
         });
-        addSlot(material(DICE, 82, 100));
-        addSlot(material(ESSENCE, 106, 100));
-        addSlot(material(CRYSTAL, 130, 100));
-        addSlot(material(RUNE, 154, 100));
-        for (int r = 0; r < 3; r++) for (int c = 0; c < 9; c++) addSlot(new Slot(inv, c + r * 9 + 9, 70 + c * 18, INV_Y + r * 18));
-        for (int c = 0; c < 9; c++) addSlot(new Slot(inv, c, 70 + c * 18, INV_Y + 58));
+        addSlot(material(DICE, EngraveMenu.LEFT_X, EngraveMenu.GEAR_Y));
+        addSlot(material(ESSENCE, EngraveMenu.RIGHT_X, EngraveMenu.GEAR_Y));
+        addSlot(material(CRYSTAL, EngraveMenu.GEAR_X, EngraveMenu.TOP_Y));
+        addSlot(material(RUNE, EngraveMenu.GEAR_X, EngraveMenu.BOTTOM_Y));
+        for (int r = 0; r < 3; r++) for (int c = 0; c < 9; c++) addSlot(new Slot(inv, c + r * 9 + 9, EngraveMenu.INV_X + c * 18, INV_Y + r * 18));
+        for (int c = 0; c < 9; c++) addSlot(new Slot(inv, c, EngraveMenu.INV_X + c * 18, INV_Y + 58));
         addDataSlots(seals);
     }
 

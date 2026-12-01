@@ -21,8 +21,8 @@ import static com.forgebound.disassembly.RuinforgedCrucibleBlockEntity.*;
 
 /** The Crucible's furnace-style menu: gear on top, coal/charcoal below, the recovered materials in a 3x2 grid. */
 public class CrucibleMenu extends AbstractContainerMenu {
-    public static final int INV_Y = 108;
-    public static final int OUT_X = 108, OUT_Y = 26;
+    public static final int INV_Y = 144, INV_X = 25;
+    public static final int OUT_X = 133, OUT_Y = 51;
     private final Container container;
     private final ContainerData data;
 
@@ -38,7 +38,7 @@ public class CrucibleMenu extends AbstractContainerMenu {
         this.container = container;
         this.data = data;
         container.startOpen(inv.player);
-        addSlot(new Slot(container, INPUT, 40, 17) {
+        addSlot(new Slot(container, INPUT, 50, 58) {
             @Override
             public boolean mayPlace(ItemStack stack) {
                 return CoreMaterials.isGear(stack);
@@ -49,7 +49,7 @@ public class CrucibleMenu extends AbstractContainerMenu {
                 return 1;
             }
         });
-        addSlot(new Slot(container, FUEL, 40, 53) {
+        addSlot(new Slot(container, FUEL, 50, 81) {
             @Override
             public boolean mayPlace(ItemStack stack) {
                 return isFuel(stack);
@@ -63,8 +63,8 @@ public class CrucibleMenu extends AbstractContainerMenu {
                 }
             });
         }
-        for (int r = 0; r < 3; r++) for (int c = 0; c < 9; c++) addSlot(new Slot(inv, c + r * 9 + 9, 8 + c * 18, INV_Y + r * 18));
-        for (int c = 0; c < 9; c++) addSlot(new Slot(inv, c, 8 + c * 18, INV_Y + 58));
+        for (int r = 0; r < 3; r++) for (int c = 0; c < 9; c++) addSlot(new Slot(inv, c + r * 9 + 9, INV_X + c * 18, INV_Y + r * 18));
+        for (int c = 0; c < 9; c++) addSlot(new Slot(inv, c, INV_X + c * 18, INV_Y + 58));
         addDataSlots(data);
     }
 

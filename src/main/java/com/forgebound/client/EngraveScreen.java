@@ -144,7 +144,7 @@ public class EngraveScreen extends AbstractContainerScreen<EngraveMenu> {
             int have = Enhancements.get(gear).size(), max = Enhancements.slots(tier);
             smallCentered(g, Component.translatable("screen.forgebound.engrave.count", have, max), MID, 123, have >= max ? GOLD_INK : INK);
             int shards = engraved(selection()) ? Enhancements.removeShards(tier) : Enhancements.applyShards(tier);
-            tinyCentered(g, Component.literal(menu.shards() + "/" + shards), LEFT_X + 4, GEAR_Y + 20, menu.shards() >= shards ? OK : BAD);
+            socketCount(g, Component.literal(menu.shards() + "/" + shards), LEFT_X, GEAR_Y, menu.shards() >= shards ? OK : BAD);
         }
         heading(g, font, Component.translatable("screen.forgebound.engrave.available"));
         List<Enhancement> offered = menu.offered();

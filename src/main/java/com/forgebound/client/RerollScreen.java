@@ -1,5 +1,6 @@
 package com.forgebound.client;
 
+import com.forgebound.anvil.ForgeAnvilMenu;
 import com.forgebound.anvil.RerollMenu;
 import com.forgebound.content.ModContent;
 import com.forgebound.tier.Tier;
@@ -17,24 +18,25 @@ import net.minecraft.world.item.Items;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 import static com.forgebound.client.ForgeUi.*;
+import static com.forgebound.client.RuneUi.*;
 
 /**
- * The Forge Anvil, Reroll tab: the item in a gold rune circle with its tier and the attribute pools it can draw from,
- * the reroll materials (Fortune Dice, Soul Essence, optional Fortune Crystal and Sealing Runes) and the Reroll button.
- * On the right: the Unique Attributes, each with a seal box when the item holds two.
+ * The Forge Anvil, Reroll tab: the item in the rune circle with Fortune Dice (left), Soul Essence (right), an optional
+ * Fortune Crystal (top) and Sealing Runes (bottom), an unknown result after the arrow, the attribute pools it can draw
+ * from and the Reroll button. On the right: the Unique Attributes, each with a seal box when the item holds two.
  */
 public class RerollScreen extends AbstractContainerScreen<RerollMenu> {
-    private static final int BTN_X = 98, BTN_Y = 130, BTN_W = 64, BTN_H = 18;
-    private static final int LIST_X = RIGHT_X + 6, LIST_Y = 42, ROW_H = 30, BOX = 8;
+    private static final int LIST_Y = 46, ROW_H = 34, BOX = 8;
 
     public RerollScreen(RerollMenu menu, Inventory inv, Component title) {
         super(menu, inv, title);
-        imageWidth = W;
-        imageHeight = H;
-        inventoryLabelX = INV_X;
-        inventoryLabelY = INV_Y - 11;
+        imageWidth = RuneUi.W;
+        imageHeight = RuneUi.H;
+        inventoryLabelX = ForgeAnvilMenu.INV_X;
+        inventoryLabelY = RerollMenu.INV_Y - 10;
     }
 
     private boolean canSeal() {
@@ -43,7 +45,7 @@ public class RerollScreen extends AbstractContainerScreen<RerollMenu> {
 
     private int rowAt(double mx, double my) {
         int x = (int) mx - leftPos, y = (int) my - topPos;
-        if (x < LIST_X || x >= RIGHT_X + RIGHT_W - 4 || y < LIST_Y) return -1;
+        if (x < LIST_X || x >= LIST_X + LIST_W || y < LIST_Y) return -1;
         int i = (y - LIST_Y) / ROW_H;
         return i < Uniques.get(menu.gear()).size() ? i : -1;
     }
@@ -55,7 +57,7 @@ public class RerollScreen extends AbstractContainerScreen<RerollMenu> {
     @Override
     public boolean mouseClicked(double mx, double my, int button) {
         if (button == 0 && minecraft != null && minecraft.gameMode != null) {
-            if (tabAt(mx, my, leftPos, topPos, 2) == 0) {
+            if (tabAt(mx, my, leftPos, topPos, ForgeAnvilScreen.TAB_ICONS.length) == 0) {
                 minecraft.gameMode.handleInventoryButtonClick(menu.containerId, RerollMenu.BUTTON_REFORGE_TAB);
                 return true;
             }
@@ -78,11 +80,11 @@ public class RerollScreen extends AbstractContainerScreen<RerollMenu> {
     public void render(GuiGraphics g, int mx, int my, float partial) {
         super.render(g, mx, my, partial);
         List<Component> tip = new ArrayList<>();
-        int tab = tabAt(mx, my, leftPos, topPos, 2);
+        int tab = tabAt(mx, my, leftPos, topPos, ForgeAnvilScreen.TAB_ICONS.length);
         int row = rowAt(mx, my);
         if (tab >= 0) {
             tip.add(Component.translatable(tab == 0 ? "screen.forgebound.tab.reforge" : "screen.forgebound.tab.reroll"));
-        } else if (over(mx, my, leftPos + BTN_X, topPos + BTN_Y, BTN_W, BTN_H)) {
+        } else if (over(mx, my, leftPos + BTN_X, topPos + BTN_Y, BTN_W, BTN_H) || onResult(mx, my, leftPos, topPos)) {
             Component why = menu.blocked();
             tip.add(why == null ? Component.translatable("screen.forgebound.reroll.go").withColor(0xFFD15C) : why.copy().withColor(0xFF6B6B));
             if (why == null && menu.premium()) tip.add(Component.translatable("screen.forgebound.reroll.premium").withColor(0xE3B8FF));
@@ -100,82 +102,84 @@ public class RerollScreen extends AbstractContainerScreen<RerollMenu> {
     protected void renderLabels(GuiGraphics g, int mx, int my) {
         g.drawString(font, playerInventoryTitle, inventoryLabelX, inventoryLabelY, LAVENDER, false);
         ItemStack gear = menu.gear();
-        // centre: tier and the pools this tier can draw from
         if (gear.isEmpty()) {
-            smallCentered(g, Component.translatable("screen.forgebound.anvil.place_short"), 105, 72, MUTED);
+            smallCentered(g, Component.translatable("screen.forgebound.anvil.place_short"), MID, 120, FAINT);
         } else {
             Tier tier = menu.tier();
-            centerLabel(g, Component.literal("Tier " + tier.roman()), 105, 69, tier.color());
-            centerLabel(g, Component.literal("(").append(tier.displayName()).append(")"), 105, 77, tier.color());
+            smallCentered(g, Component.literal("Tier " + tier.roman() + " · " + tier.displayName().getString()), MID, 116, onPaper(tier.color()));
+            // the pools this tier can draw from
+            UniqueAttribute.Pool[] pools = UniqueAttribute.Pool.values();
+            float total = 0;
+            for (UniqueAttribute.Pool p : pools) total += font.width(pool(p)) * 0.65F + 5;
+            float px = MID - (total - 5) / 2;
+            for (UniqueAttribute.Pool p : pools) {
+                boolean open = tier.level() >= p.minTier && !(menu.premium() && p == UniqueAttribute.Pool.BASE && tier.level() >= UniqueAttribute.Pool.RARE.minTier);
+                float pw = font.width(pool(p)) * 0.65F;
+                tinyCentered(g, pool(p), (int) (px + pw / 2), 125, open ? OK : FAINT);
+                px += pw + 5;
+            }
         }
-        small(g, font, Component.translatable("screen.forgebound.reroll.pools"), 128, 34, GOLD_LIGHT & 0xFFFFFF);
-        int lvl = gear.isEmpty() ? 0 : menu.tier().level();
-        int y = 44;
-        for (UniqueAttribute.Pool p : UniqueAttribute.Pool.values()) {
-            boolean open = lvl >= p.minTier && !(menu.premium() && p == UniqueAttribute.Pool.BASE && lvl >= UniqueAttribute.Pool.RARE.minTier);
-            small(g, font, Component.translatable("screen.forgebound.reroll.pool." + p.name().toLowerCase(java.util.Locale.ROOT)), 132, y, open ? GREEN : MUTED);
-            y += 9;
-        }
-        header(g, font, CENTER_X, CENTER_W, 86, Component.translatable("screen.forgebound.anvil.required"));
         for (int s = RerollMenu.DICE; s <= RerollMenu.RUNE; s++) {
             Slot slot = menu.slots.get(s);
             int need = menu.need(s);
-            String txt = need <= 0 ? (s == RerollMenu.CRYSTAL || s == RerollMenu.RUNE ? "opt" : "-") : menu.slots.get(s).getItem().getCount() + "/" + need;
-            tinyCentered(g, Component.literal(txt), slot.x + 8, slot.y + 19, need <= 0 ? MUTED : menu.has(s) ? GREEN : RED);
+            boolean optional = s == RerollMenu.CRYSTAL || s == RerollMenu.RUNE;
+            if (need <= 0 && !optional) continue;
+            socketCount(g, Component.literal(need <= 0 ? "opt" : slot.getItem().getCount() + "/" + need), slot.x, slot.y, need <= 0 ? FAINT : menu.has(s) ? OK : BAD);
         }
+        g.drawString(font, "?", RESULT_X + 8 - font.width("?") / 2, RESULT_Y + 4, menu.blocked() == null ? 0x7A48C4 : 0x6E675D, false);
         // right: the attributes
-        header(g, font, RIGHT_X, RIGHT_W, 28, Component.translatable("screen.forgebound.section.unique"));
+        heading(g, font, Component.translatable("screen.forgebound.section.unique"));
         if (gear.isEmpty()) {
-            wrapped(g, font, Component.translatable("screen.forgebound.reroll.hint"), LIST_X, 44, RIGHT_W - 12, 5, MUTED);
+            wrapped(g, font, Component.translatable("screen.forgebound.reroll.hint"), LIST_X, LIST_Y, LIST_W, 6, FAINT);
             return;
         }
         Tier tier = menu.tier();
         List<UniqueAttribute> attrs = Uniques.get(gear);
         int slots = Uniques.slots(tier);
         for (int i = 0; i < slots; i++) {
-            int ry = LIST_Y + i * ROW_H;
-            int tx = LIST_X + (slots > 1 ? BOX + 3 : 0);
+            int ry = LIST_Y + i * ROW_H, tx = LIST_X + (slots > 1 ? BOX + 3 : 0), tw = LIST_X + LIST_W - tx;
             if (i < attrs.size()) {
                 UniqueAttribute a = attrs.get(i);
-                fitted(g, font, a.displayName(), tx, ry, RIGHT_X + RIGHT_W - 6 - tx, 0xFFD15C);
-                wrapped(g, font, a.description(tier.level()), tx, ry + 10, RIGHT_X + RIGHT_W - 6 - tx, 2, IVORY);
+                fitted(g, font, plain(a.displayName()), tx, ry, tw, GOLD_INK);
+                wrapped(g, font, plain(a.description(tier.level())), tx, ry + 10, tw, 3, INK);
             } else {
-                small(g, font, Component.translatable("screen.forgebound.reroll.empty"), tx, ry + 2, MUTED);
+                small(g, font, Component.translatable("screen.forgebound.reroll.empty"), tx, ry + 2, FAINT);
             }
         }
         Component why = menu.blocked();
         wrapped(g, font, why != null ? why : Component.translatable(slots > 1 ? "screen.forgebound.reroll.seal_hint" : "screen.forgebound.reroll.ready"),
-                LIST_X, 106, RIGHT_W - 12, 6, why != null ? 0xFF8A80 : LAVENDER);
+                LIST_X, 120, LIST_W, 5, why != null ? BAD : FAINT);
+    }
+
+    private static Component pool(UniqueAttribute.Pool p) {
+        return Component.translatable("screen.forgebound.reroll.pool." + p.name().toLowerCase(Locale.ROOT));
     }
 
     @Override
     protected void renderBg(GuiGraphics g, float partial, int mx, int my) {
         int x = leftPos, y = topPos;
-        panel(g, font, x, y, title);
-        tabs(g, font, x, y, 1, mx, my, ForgeAnvilScreen.TAB_ICONS, ForgeAnvilScreen.TAB_LABELS);
-        runeCircle(g, x + 105, y + 52, 14, GOLD_LIGHT);
+        boolean ready = menu.blocked() == null;
+        background(g, font, x, y, title, 1, mx, my, ready, ForgeAnvilScreen.TAB_ICONS, ForgeAnvilScreen.TAB_LABELS);
         if (canSeal()) {
             int n = Uniques.get(menu.gear()).size();
             for (int i = 0; i < n; i++) {
                 int bx = x + LIST_X, by = y + LIST_Y + i * ROW_H;
                 boolean on = menu.sealed(i);
-                g.fill(bx, by, bx + BOX, by + BOX, on ? 0xFF6A4A12 : 0xFF2A2333);
-                frame(g, bx, by, BOX, BOX, on ? GOLD_LIGHT : STEEL);
-                if (on) g.fill(bx + 2, by + 2, bx + BOX - 2, by + BOX - 2, GOLD_LIGHT);
+                g.fill(bx, by, bx + BOX, by + BOX, on ? 0xFFD9C8F0 : 0xFFF3EBD6);
+                frame(g, bx, by, BOX, BOX, on ? 0xFF5A2E9E : 0xFF9C937F);
+                if (on) g.fill(bx + 2, by + 2, bx + BOX - 2, by + BOX - 2, 0xFF5A2E9E);
             }
         }
-        for (Slot s : menu.slots) slot(g, x + s.x - 1, y + s.y - 1, s.index == RerollMenu.GEAR);
-        if (!menu.slots.get(RerollMenu.GEAR).hasItem()) ghost(g, x + 97, y + 44, new ItemStack(Items.IRON_SWORD));
+        hint(g, RerollMenu.GEAR, new ItemStack(Items.IRON_SWORD));
         hint(g, RerollMenu.DICE, new ItemStack(ModContent.FORTUNE_DICE.get()));
         hint(g, RerollMenu.ESSENCE, new ItemStack(ModContent.SOUL_ESSENCE.get()));
         hint(g, RerollMenu.CRYSTAL, new ItemStack(ModContent.FORTUNE_CRYSTAL.get()));
         hint(g, RerollMenu.RUNE, new ItemStack(ModContent.SEALING_RUNE.get()));
-        button(g, font, x + BTN_X, y + BTN_Y, BTN_W, BTN_H, Component.translatable("screen.forgebound.reroll.button"), menu.blocked() == null,
-                over(mx, my, x + BTN_X, y + BTN_Y, BTN_W, BTN_H));
+        press(g, font, x + BTN_X, y + BTN_Y, Component.translatable("screen.forgebound.reroll.button"), ready, over(mx, my, x + BTN_X, y + BTN_Y, BTN_W, BTN_H));
     }
 
     private void hint(GuiGraphics g, int index, ItemStack stack) {
         Slot s = menu.slots.get(index);
-        if (!s.hasItem()) ghost(g, leftPos + s.x, topPos + s.y, stack);
+        if (!s.hasItem()) RuneUi.ghost(g, leftPos + s.x, topPos + s.y, stack);
     }
 }

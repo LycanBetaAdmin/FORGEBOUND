@@ -3,14 +3,16 @@ import java.awt.image.BufferedImage;
 import java.io.File;
 
 /**
- * Draws the Rune Engraving Table's screen (textures/gui/rune_table.png, 340 x 290): a dark brick border, a parchment page
+ * Draws FORGEBOUND's station screens. Rune Engraving Table and Forge Anvil (textures/gui/rune_table.png, 340 x 290): a dark brick border, a parchment page
  * with a rune circle (item in the middle, four sockets), an arrow and the result socket, the inventory below. The strip
  * under y = 262 holds sprites: the lit arrow at (0, 262) 26 x 13 and the rune for an unused socket at (30, 262) 16 x 16.
- * Positions match client/RuneUi.java. Usage (repo root): java tools/texgen/GenRuneTableGui.java
+ * Ruinforged Crucible (textures/gui/rune_crucible.png, 212 x 246): the same on one page, with a 3 x 2 recovery plate; sprites
+ * under y = 228: lit arrow (0), socket rune (30), cold flame (50), violet flame (66).
+ * Positions match client/RuneUi.java and the menus' slots. Usage (repo root): java tools/texgen/GenRuneGui.java
  */
-public class GenRuneTableGui {
-    static final int W = 340, H = 262;
-    static final BufferedImage IM = new BufferedImage(W, 290, BufferedImage.TYPE_INT_ARGB);
+public class GenRuneGui {
+    static int W = 340, H = 262;
+    static BufferedImage IM = new BufferedImage(W, 290, BufferedImage.TYPE_INT_ARGB);
     static final int PAGE = 0xE8DEC4, PAGE_2 = 0xE2D7BA, EDGE = 0xC6B68F, EDGE_2 = 0xA8966C, STAIN = 0xD6C8A4, INK = 0x9C937F, INK_2 = 0xB9AF98;
     static final int ST_OUT = 0x565049, ST = 0xA8A196, ST_LIGHT = 0xC4BDB1, ST_DARK = 0x7D766C, ST_IN = 0x969085;
 
@@ -168,11 +170,73 @@ public class GenRuneTableGui {
         for (int c = 0; c < 9; c++) invSlot(88 + c * 18, 235);
         // sprites
         arrow(0, 262, 0x5A2E9E, 0xB06BFF);
-        int rx = 30, ry = 262;
-        for (int[] l : new int[][]{{8, 2, 8, 13}, {8, 2, 12, 6}, {12, 6, 8, 8}, {8, 8, 4, 5}, {4, 5, 4, 11}, {8, 13, 11, 11}}) line(rx + l[0], ry + l[1], rx + l[2], ry + l[3], 0x6E675D);
-        File out = new File("src/main/resources/assets/forgebound/textures/gui/rune_table.png");
+        runeGlyph(30, 262);
+        save("rune_table");
+        crucible();
+    }
+
+    static void save(String name) throws Exception {
+        File out = new File("src/main/resources/assets/forgebound/textures/gui/" + name + ".png");
         out.getParentFile().mkdirs();
         ImageIO.write(IM, "png", out);
         System.out.println(out);
+    }
+
+    static final String[] FLAME = {
+            "......#.......", "......##......", ".....###......", "..#..####.....", "..##.####..#..", "..########.#..", ".##########...",
+            ".###########..", "######o#####..", "#####ooo#####.", "####oooo#####.", ".###oooooo##..", "..###oooo##...", "....######...."};
+
+    static void flame(int x, int y, int rgb, int inner) {
+        for (int j = 0; j < 14; j++) for (int i = 0; i < 14; i++) {
+            char c = FLAME[j].charAt(i);
+            if (c != '.') px(x + i, y + j, c == 'o' ? inner : rgb);
+        }
+    }
+
+    static void runeGlyph(int rx, int ry) {
+        for (int[] l : new int[][]{{8, 2, 8, 13}, {8, 2, 12, 6}, {12, 6, 8, 8}, {8, 8, 4, 5}, {4, 5, 4, 11}, {8, 13, 11, 11}}) line(rx + l[0], ry + l[1], rx + l[2], ry + l[3], 0x6E675D);
+    }
+
+    static void crucible() throws Exception {
+        W = 212;
+        H = 228;
+        IM = new BufferedImage(W, 246, BufferedImage.TYPE_INT_ARGB);
+        bricks();
+        paper(36, 4, 140, 16, false);
+        paper(12, 24, 188, 104, true);
+        int cx = 58, cy = 66;
+        ring(cx, cy, 32, INK);
+        ring(cx, cy, 29, INK_2);
+        for (int k = 0; k < 4; k++) {
+            double th = Math.PI / 4 + k * Math.PI / 2;
+            int sx = (int) Math.round(cx + Math.cos(th) * 31), sy = (int) Math.round(cy + Math.sin(th) * 31);
+            for (int j = -4; j <= 4; j++) for (int i = -4; i <= 4; i++) if (i * i + j * j <= 18) px(sx + i, sy + j, PAGE);
+            ring(sx, sy, 4, INK);
+            spark(sx, sy, 1, INK);
+        }
+        spark(22, 38, 2, INK_2); spark(23, 100, 3, INK); spark(106, 44, 2, INK_2); spark(108, 90, 3, INK);
+        socket(cx, cy - 23, 9); socket(cx - 23, cy, 9); socket(cx + 23, cy, 9); socket(cx, cy + 23, 9);
+        socket(cx, cy, 13);
+        arrow(97, 60, INK, INK_2);
+        // the recovery plate
+        rect(127, 45, 64, 46, ST_OUT);
+        rect(128, 46, 62, 44, ST);
+        rect(128, 46, 62, 1, ST_LIGHT); rect(128, 46, 1, 44, ST_LIGHT); rect(128, 89, 62, 1, ST_DARK); rect(189, 46, 1, 44, ST_DARK);
+        for (int j = 0; j < 2; j++) for (int i = 0; i < 3; i++) {
+            int x = 132 + i * 18, y = 50 + j * 18;
+            rect(x, y, 18, 18, ST_OUT);
+            rect(x + 1, y + 1, 16, 16, ST_IN);
+            rect(x + 1, y + 1, 16, 1, ST_DARK); rect(x + 1, y + 1, 1, 16, ST_DARK);
+        }
+        rect(18, 131, 176, 91, 0x0C090E);
+        rect(19, 132, 174, 89, 0x2A242D);
+        rect(19, 132, 174, 1, 0x463C49);
+        for (int r = 0; r < 3; r++) for (int c = 0; c < 9; c++) invSlot(24 + c * 18, 143 + r * 18);
+        for (int c = 0; c < 9; c++) invSlot(24 + c * 18, 201);
+        arrow(0, 228, 0x5A2E9E, 0xB06BFF);
+        runeGlyph(30, 228);
+        flame(50, 228, 0x6E675D, 0x7D766C);
+        flame(66, 228, 0x8A3FE0, 0xE6C4FF);
+        save("rune_crucible");
     }
 }

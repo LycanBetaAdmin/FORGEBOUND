@@ -33,8 +33,8 @@ import java.util.Map;
 public class EngraveMenu extends AbstractContainerMenu {
     public static final int GEAR = 0, SHARD = 1, SIZE = 2;
     public static final int INV_Y = 178, INV_X = 89;
-    /** Socket positions shared by the table's three tabs. */
-    public static final int GEAR_X = 120, GEAR_Y = 64, LEFT_X = 97, RIGHT_X = 143, RESULT_X = 200;
+    /** Socket positions shared by the table's three tabs and the Forge Anvil's two. */
+    public static final int GEAR_X = 120, GEAR_Y = 64, TOP_Y = 41, BOTTOM_Y = 87, LEFT_X = 97, RIGHT_X = 143, RESULT_X = 200;
     public static final int BUTTON_TRANSFER_TAB = 101, BUTTON_ENHANCE_TAB = 102;
 
     private final ContainerLevelAccess access;

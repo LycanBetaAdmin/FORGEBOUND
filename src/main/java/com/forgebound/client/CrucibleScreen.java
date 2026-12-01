@@ -1,11 +1,13 @@
 package com.forgebound.client;
 
+import com.forgebound.Forgebound;
 import com.forgebound.disassembly.CoreMaterials;
 import com.forgebound.disassembly.CrucibleMenu;
 import com.forgebound.disassembly.RuinforgedCrucibleBlockEntity;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
@@ -15,20 +17,27 @@ import java.util.List;
 import java.util.Locale;
 
 import static com.forgebound.client.ForgeUi.*;
+import static com.forgebound.client.RuneUi.BAD;
+import static com.forgebound.client.RuneUi.FAINT;
+import static com.forgebound.client.RuneUi.GOLD_INK;
+import static com.forgebound.client.RuneUi.INK;
+import static com.forgebound.client.RuneUi.VIOLET_INK;
 
 /**
- * The Ruinforged Crucible (FORGEBOUND's Disassembly Forge): gear over coal, a violet flame and progress arrow, and a
- * 3x2 recovery grid. Before melting, the empty grid slots show what will come back (faded, with the expected amount).
+ * The Ruinforged Crucible (FORGEBOUND's Disassembly Forge) on a parchment page (textures/gui/rune_crucible.png): gear in
+ * the rune circle, coal below it, a violet flame beside it, an arrow that fills as it melts and a stone plate with the 3x2
+ * recovery grid. Before melting, the empty grid slots show what will come back (faded, with the expected amount).
  */
 public class CrucibleScreen extends AbstractContainerScreen<CrucibleMenu> {
-    private static final int FLAME_X = 41, FLAME_Y = 36, FLAME = 14, ARROW_X = 64, ARROW_Y = 33, ARROW_W = 38, INFO_Y = 76;
+    private static final ResourceLocation TEX = Forgebound.id("textures/gui/rune_crucible.png");
+    private static final int W = 212, H = 228, TEX_H = 246, FLAME_X = 28, FLAME_Y = 59, ARROW_X = 97, ARROW_Y = 60, ARROW_W = 25, INFO_Y = 106;
 
     public CrucibleScreen(CrucibleMenu menu, Inventory inv, Component name) {
         super(menu, inv, name);
-        imageWidth = 176;
-        imageHeight = CrucibleMenu.INV_Y + 82;
-        inventoryLabelY = CrucibleMenu.INV_Y - 11;
-        titleLabelX = 8;
+        imageWidth = W;
+        imageHeight = H;
+        inventoryLabelX = CrucibleMenu.INV_X;
+        inventoryLabelY = CrucibleMenu.INV_Y - 10;
     }
 
     @Override
@@ -39,28 +48,29 @@ public class CrucibleScreen extends AbstractContainerScreen<CrucibleMenu> {
 
     @Override
     protected void renderLabels(GuiGraphics g, int mouseX, int mouseY) {
-        g.drawString(font, title, titleLabelX, 6, GOLD_LIGHT & 0xFFFFFF, false);
-        g.drawString(font, playerInventoryTitle, inventoryLabelX, inventoryLabelY, 0xB3A3C4, false);
+        int tw = Math.min(font.width(title), 128);
+        fitted(g, font, title, (W - tw) / 2, 8, 128, INK);
+        g.drawString(font, playerInventoryTitle, inventoryLabelX, inventoryLabelY, LAVENDER, false);
         Component line1, line2 = null;
-        int color1 = 0xB3A3C4, color2 = 0x8F80A6;
+        int color1 = INK, color2 = FAINT;
         ItemStack in = menu.input();
         switch (menu.status()) {
             case RuinforgedCrucibleBlockEntity.S_UNRECOVERABLE -> {
                 line1 = Component.translatable("screen.forgebound.crucible.unrecoverable");
                 line2 = Component.translatable("screen.forgebound.crucible.unrecoverable2");
-                color1 = 0xFF6B6B;
+                color1 = BAD;
             }
             case RuinforgedCrucibleBlockEntity.S_OUTPUT_BLOCKED -> {
                 line1 = Component.translatable("screen.forgebound.crucible.output_blocked");
-                color1 = 0xFFB347;
+                color1 = GOLD_INK;
             }
             case RuinforgedCrucibleBlockEntity.S_OK -> {
                 int pct = (int) Math.round(CoreMaterials.condition(in) * 100);
                 line1 = Component.translatable("screen.forgebound.crucible.condition", pct, Math.round(pct * CoreMaterials.MAX_SHARE));
-                color1 = 0xD9B8FF;
+                color1 = VIOLET_INK;
                 if (!menu.lit() && !menu.hasFuel()) {
                     line2 = Component.translatable("screen.forgebound.crucible.need_fuel");
-                    color2 = 0xFF6B6B;
+                    color2 = BAD;
                 } else {
                     line2 = Component.translatable("screen.forgebound.crucible.chance");
                 }
@@ -70,51 +80,27 @@ public class CrucibleScreen extends AbstractContainerScreen<CrucibleMenu> {
                 line2 = Component.translatable("screen.forgebound.crucible.hint2");
             }
         }
-        centered(g, line1, INFO_Y, color1);
-        if (line2 != null) centered(g, line2, INFO_Y + 10, color2);
-        g.pose().pushPose();
-        g.pose().scale(0.75F, 0.75F, 1);
-        String head = Component.translatable("screen.forgebound.crucible.output").getString();
-        g.drawString(font, head, (int) ((CrucibleMenu.OUT_X + 26) / 0.75F) - font.width(head) / 2, (int) (17 / 0.75F), 0xB9A6D6, false);
-        g.pose().popPose();
-    }
-
-    private void centered(GuiGraphics g, Component text, int y, int color) {
-        String s = font.plainSubstrByWidth(text.getString(), imageWidth - 12);
-        g.drawString(font, s, (imageWidth - font.width(s)) / 2, y, color, false);
+        smallCentered(g, line1, W / 2, INFO_Y, color1);
+        if (line2 != null) smallCentered(g, line2, W / 2, INFO_Y + 9, color2);
+        smallCentered(g, Component.translatable("screen.forgebound.crucible.output"), CrucibleMenu.OUT_X + 26, 35, VIOLET_INK);
     }
 
     @Override
     protected void renderBg(GuiGraphics g, float partial, int mouseX, int mouseY) {
-        int x = leftPos, y = topPos, w = imageWidth, h = imageHeight;
-        compactPanel(g, x, y, w, h, CrucibleMenu.INV_Y);
-        g.fill(x + 6, y + INFO_Y - 3, x + w - 6, y + INFO_Y - 2, 0xFF5B3F7E);
-        // furnace mouth glow and violet flame, burning down as the fuel runs out
-        if (menu.lit()) g.fillGradient(x + FLAME_X - 3, y + FLAME_Y - 2, x + FLAME_X + FLAME + 3, y + FLAME_Y + FLAME + 1, 0x00000000, 0x60B060FF);
-        g.fill(x + FLAME_X, y + FLAME_Y, x + FLAME_X + FLAME, y + FLAME_Y + FLAME, 0xFF2A1C38);
+        int x = leftPos, y = topPos;
+        g.blit(TEX, x, y, 0, 0, W, H, W, TEX_H);
+        g.blit(TEX, x + 50, y + 35, 30, H, 16, 16, W, TEX_H); // carved runes in the unused sockets
+        g.blit(TEX, x + 73, y + 58, 30, H, 16, 16, W, TEX_H);
+        // the flame burns down as the fuel runs out
+        g.blit(TEX, x + FLAME_X, y + FLAME_Y, 50, H, 14, 14, W, TEX_H);
         if (menu.lit()) {
-            int fh = Math.max(1, Math.round(FLAME * menu.burnFraction()));
-            int top = y + FLAME_Y + FLAME - fh;
-            g.fillGradient(x + FLAME_X, top, x + FLAME_X + FLAME, y + FLAME_Y + FLAME, 0xFF9B4DE6, 0xFFF0D4FF);
-            for (int i = 0; i < FLAME; i += 3) {
-                int tip = (i * 7) % 4;
-                g.fill(x + FLAME_X + i, top, x + FLAME_X + i + 1, Math.min(y + FLAME_Y + FLAME, top + tip), 0xFF2A1C38);
-            }
+            int fh = Math.max(1, Math.round(14 * menu.burnFraction()));
+            g.blit(TEX, x + FLAME_X, y + FLAME_Y + 14 - fh, 66, H + 14 - fh, 14, fh, W, TEX_H);
         }
-        // progress arrow
-        int ay = y + ARROW_Y + 4;
-        g.fill(x + ARROW_X, ay, x + ARROW_X + ARROW_W - 6, ay + 4, 0xFF2A1C38);
-        for (int i = 0; i < 6; i++) g.fill(x + ARROW_X + ARROW_W - 6 + i, ay - 4 + i, x + ARROW_X + ARROW_W - 5 + i, ay + 8 - i, 0xFF2A1C38);
         int done = Math.round(ARROW_W * menu.progressFraction());
-        if (done > 0) {
-            g.fill(x + ARROW_X, ay, x + ARROW_X + Math.min(done, ARROW_W - 6), ay + 4, 0xFFC784FF);
-            for (int i = 0; i < 6 && ARROW_W - 6 + i < done; i++) {
-                g.fill(x + ARROW_X + ARROW_W - 6 + i, ay - 4 + i, x + ARROW_X + ARROW_W - 5 + i, ay + 8 - i, 0xFFC784FF);
-            }
-        }
-        for (Slot s : menu.slots) slot(g, x + s.x - 1, y + s.y - 1, false);
-        ghost(g, menu.slots.get(RuinforgedCrucibleBlockEntity.INPUT), new ItemStack(Items.IRON_SWORD), null);
-        ghost(g, menu.slots.get(RuinforgedCrucibleBlockEntity.FUEL), new ItemStack(Items.COAL), null);
+        if (done > 0) g.blit(TEX, x + ARROW_X, y + ARROW_Y, 0, H, done, 13, W, TEX_H);
+        hint(g, menu.slots.get(RuinforgedCrucibleBlockEntity.INPUT), new ItemStack(Items.IRON_SWORD), null);
+        hint(g, menu.slots.get(RuinforgedCrucibleBlockEntity.FUEL), new ItemStack(Items.COAL), null);
         // recovery preview in the empty output slots
         List<CrucibleMenu.Preview> preview = menu.preview();
         int p = 0;
@@ -122,20 +108,18 @@ public class CrucibleScreen extends AbstractContainerScreen<CrucibleMenu> {
             Slot s = menu.slots.get(RuinforgedCrucibleBlockEntity.OUT_FIRST + i);
             if (s.hasItem()) continue;
             CrucibleMenu.Preview pv = preview.get(p++);
-            ghost(g, s, new ItemStack(pv.item()), String.format(Locale.ROOT, "~%.1f", pv.expected()));
+            hint(g, s, new ItemStack(pv.item()), String.format(Locale.ROOT, "~%.1f", pv.expected()));
         }
     }
 
-    private void ghost(GuiGraphics g, Slot s, ItemStack hint, String amount) {
+    private void hint(GuiGraphics g, Slot s, ItemStack stack, String amount) {
         if (s.hasItem()) return;
-        g.renderFakeItem(hint, leftPos + s.x, topPos + s.y);
-        g.fill(leftPos + s.x, topPos + s.y, leftPos + s.x + 16, topPos + s.y + 16, 0x90201A2A);
-        if (amount != null) {
-            g.pose().pushPose();
-            g.pose().translate(0, 0, 200);
-            g.pose().scale(0.5F, 0.5F, 1);
-            g.drawString(font, amount, (int) ((leftPos + s.x + 17) / 0.5F) - font.width(amount), (int) ((topPos + s.y + 11) / 0.5F), 0xE9C8FF, true);
-            g.pose().popPose();
-        }
+        RuneUi.ghost(g, leftPos + s.x, topPos + s.y, stack);
+        if (amount == null) return;
+        g.pose().pushPose();
+        g.pose().translate(0, 0, 210);
+        g.pose().scale(0.5F, 0.5F, 1);
+        g.drawString(font, amount, (int) ((leftPos + s.x + 16) / 0.5F) - font.width(amount), (int) ((topPos + s.y + 11) / 0.5F), 0xFFFFFF, true);
+        g.pose().popPose();
     }
 }

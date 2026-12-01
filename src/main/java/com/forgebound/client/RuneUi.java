@@ -14,14 +14,14 @@ import net.minecraft.world.item.Items;
 import static com.forgebound.client.ForgeUi.*;
 
 /**
- * The Rune Engraving Table's look, shared by its three tabs (340 x 262): a brick border round a parchment page with the
+ * The stations' look, shared by the Rune Engraving Table's and the Forge Anvil's tabs (340 x 262): a brick border round a parchment page with the
  * item in a rune circle, four sockets, an arrow and the result socket, and a list on the right. The background is
- * textures/gui/rune_table.png (tools/texgen/GenRuneTableGui.java); tabs, buttons and text are drawn here.
+ * textures/gui/rune_table.png (tools/texgen/GenRuneGui.java); tabs, buttons and text are drawn here.
  */
 final class RuneUi {
     static final int W = 340, H = 262;
     /** Sockets: top-left of the 16 x 16 well. */
-    static final int GEAR_X = EngraveMenu.GEAR_X, GEAR_Y = EngraveMenu.GEAR_Y, TOP_Y = 41, BOTTOM_Y = 87, LEFT_X = EngraveMenu.LEFT_X, RIGHT_SOCKET_X = EngraveMenu.RIGHT_X,
+    static final int GEAR_X = EngraveMenu.GEAR_X, GEAR_Y = EngraveMenu.GEAR_Y, TOP_Y = EngraveMenu.TOP_Y, BOTTOM_Y = EngraveMenu.BOTTOM_Y, LEFT_X = EngraveMenu.LEFT_X, RIGHT_SOCKET_X = EngraveMenu.RIGHT_X,
             RESULT_X = EngraveMenu.RESULT_X, RESULT_Y = GEAR_Y;
     static final int LIST_X = 238, LIST_W = 90, HEAD_Y = 31, MID = 156;
     static final int BTN_X = 116, BTN_Y = 134, BTN_W = 80, BTN_H = 18;
@@ -35,22 +35,27 @@ final class RuneUi {
     private RuneUi() {
     }
 
+    /** The Rune Engraving Table's page. */
     static void background(GuiGraphics g, Font font, int x, int y, Component title, int tab, int mx, int my, boolean ready) {
+        background(g, font, x, y, title, tab, mx, my, ready, TAB_ICONS, TAB_LABELS);
+    }
+
+    static void background(GuiGraphics g, Font font, int x, int y, Component title, int tab, int mx, int my, boolean ready, ItemStack[] icons, Component[] labels) {
         g.blit(TEX, x, y, 0, 0, W, H, W, 290);
         if (ready) g.blit(TEX, x + 163, y + 66, 0, 262, 26, 13, W, 290);
         int tw = font.width(title);
         fitted(g, font, title, x + W / 2 - Math.min(tw, 128) / 2, y + 8, 128, INK);
-        for (int i = 0; i < TAB_ICONS.length; i++) {
+        for (int i = 0; i < icons.length; i++) {
             int tx = x + TABS_X + 3, ty = y + PANEL_Y + 4 + i * (TAB_H + 3);
-            boolean on = i == tab, hover = tabAt(mx, my, x, y, TAB_ICONS.length) == i;
+            boolean on = i == tab, hover = tabAt(mx, my, x, y, icons.length) == i;
             int w = on ? 72 : TABS_W - 6;                       // the open tab runs onto the page
             g.fill(tx - 1, ty - 1, tx + (on ? 69 : w + 1), ty + TAB_H + 1, 0xFF0C090E);
             g.fill(tx, ty, tx + w, ty + TAB_H, on ? 0xFFE8DEC4 : hover ? 0xFFD3C6A0 : 0xFFB3A682);
             g.fill(tx, ty, tx + w - (on ? 3 : 0), ty + 1, on ? 0xFFC6B68F : 0xFF8F825F);
             g.fill(tx, ty + TAB_H - 1, tx + w - (on ? 3 : 0), ty + TAB_H, on ? 0xFFC6B68F : 0xFF8F825F);
             g.fill(tx, ty, tx + 1, ty + TAB_H, on ? 0xFFA8966C : 0xFF8F825F);
-            g.renderItem(TAB_ICONS[i], tx + 3, ty + 3);
-            fitted(g, font, TAB_LABELS[i], tx + 21, ty + 7, TABS_W - 30, on ? INK : 0x574C38);
+            g.renderItem(icons[i], tx + 3, ty + 3);
+            fitted(g, font, labels[i], tx + 21, ty + 7, TABS_W - 30, on ? INK : 0x574C38);
         }
     }
 
@@ -100,10 +105,14 @@ final class RuneUi {
 
     /** List heading in ink with a fine rule. */
     static void heading(GuiGraphics g, Font font, Component text) {
+        heading(g, font, text, HEAD_Y);
+    }
+
+    static void heading(GuiGraphics g, Font font, Component text, int y) {
         int w = Math.min(font.width(text), LIST_W);
-        fitted(g, font, text, LIST_X + (LIST_W - w) / 2, HEAD_Y, LIST_W, VIOLET_INK);
-        g.fill(LIST_X, HEAD_Y + 10, LIST_X + LIST_W, HEAD_Y + 11, 0xFFB9AF98);
-        g.fill(LIST_X + LIST_W / 2 - 1, HEAD_Y + 9, LIST_X + LIST_W / 2 + 2, HEAD_Y + 12, 0xFF9C937F);
+        fitted(g, font, text, LIST_X + (LIST_W - w) / 2, y, LIST_W, VIOLET_INK);
+        g.fill(LIST_X, y + 10, LIST_X + LIST_W, y + 11, 0xFFB9AF98);
+        g.fill(LIST_X + LIST_W / 2 - 1, y + 9, LIST_X + LIST_W / 2 + 2, y + 12, 0xFF9C937F);
     }
 
     static void press(GuiGraphics g, Font font, int x, int y, Component label, boolean enabled, boolean hover) {
@@ -113,6 +122,13 @@ final class RuneUi {
         g.fill(x, y + BTN_H - 1, x + BTN_W, y + BTN_H, enabled ? 0xFF3A1C6C : 0xFFB3A682);
         int tw = font.width(label);
         g.drawString(font, label, x + (BTN_W - tw) / 2, y + 5, enabled ? 0xFFF3D0 : 0x938870, false);
+    }
+
+    /** A material count on the outer side of its socket. */
+    static void socketCount(GuiGraphics g, Component text, int sx, int sy, int color) {
+        if (sy == TOP_Y) tinyCentered(g, text, sx + 8, sy - 8, color);
+        else if (sy == BOTTOM_Y) tinyCentered(g, text, sx + 8, sy + 20, color);
+        else tinyCentered(g, text, sx + (sx == LEFT_X ? 4 : 12), sy + 20, color);
     }
 
     /** A colour dark enough to read on parchment. */

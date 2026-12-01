@@ -72,7 +72,7 @@ public class TransferScreen extends AbstractContainerScreen<TransferMenu> {
         for (int s = TransferMenu.SHARD; s <= TransferMenu.DUST; s++) {
             Slot slot = menu.slots.get(s);
             int need = s == TransferMenu.SHARD ? menu.needShards() : menu.needDust();
-            if (need > 0) tinyCentered(g, Component.literal(slot.getItem().getCount() + "/" + need), slot.x + (s == TransferMenu.SHARD ? 4 : 12), slot.y + 20, menu.has(s) ? OK : BAD);
+            if (need > 0) socketCount(g, Component.literal(slot.getItem().getCount() + "/" + need), slot.x, slot.y, menu.has(s) ? OK : BAD);
         }
         heading(g, font, Component.translatable("screen.forgebound.transfer.moving"));
         if (menu.source().isEmpty() || menu.target().isEmpty()) {
