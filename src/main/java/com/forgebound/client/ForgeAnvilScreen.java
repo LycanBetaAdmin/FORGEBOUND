@@ -162,7 +162,9 @@ public class ForgeAnvilScreen extends AbstractContainerScreen<ForgeAnvilMenu> {
     /** The item's own flat attack damage (true) or armor (false). */
     static double sum(ItemStack stack, boolean damage) {
         double total = 0;
-        for (ItemAttributeModifiers.Entry e : stack.getOrDefault(DataComponents.ATTRIBUTE_MODIFIERS, ItemAttributeModifiers.EMPTY).modifiers()) {
+        ItemAttributeModifiers own = stack.getOrDefault(DataComponents.ATTRIBUTE_MODIFIERS, ItemAttributeModifiers.EMPTY);
+        if (own.modifiers().isEmpty()) own = stack.getItem().getDefaultAttributeModifiers(stack); // armor keeps its values here
+        for (ItemAttributeModifiers.Entry e : own.modifiers()) {
             if (e.modifier().operation() != AttributeModifier.Operation.ADD_VALUE) continue;
             if (damage ? e.attribute().equals(Attributes.ATTACK_DAMAGE) : e.attribute().equals(Attributes.ARMOR)) total += e.modifier().amount();
         }
