@@ -1,6 +1,5 @@
 package com.forgebound.client;
 
-import com.forgebound.content.ModContent;
 import com.forgebound.enhance.EngraveMenu;
 import com.forgebound.enhance.Enhancement;
 import com.forgebound.enhance.Enhancements;
@@ -15,36 +14,34 @@ import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 import static com.forgebound.client.ForgeUi.*;
+import static com.forgebound.client.RuneUi.*;
 
 /**
- * The Rune Engraving Table, Engrave tab: the item in a violet rune circle with its tier and "Enhancements n/max", the
- * cost (Arcane Shards and XP levels) and the Engrave / Remove button. On the right: Available Enhancements, a checklist
- * (engraved ones ticked in gold); click one to select it, then press the button.
+ * The Rune Engraving Table, Engrave tab: the item in the rune circle with its Arcane Shards (left), XP cost (top) and tier
+ * (bottom), the result after the arrow and the Engrave / Remove button. On the right a checklist of enhancements (engraved
+ * ones ticked); click one to select it, then press the button.
  */
 public class EngraveScreen extends AbstractContainerScreen<EngraveMenu> {
-    // the table's three tabs, shared with TransferScreen (1) and EnhanceScreen (2)
-    static final ItemStack[] TAB_ICONS = {new ItemStack(Items.ENCHANTED_BOOK), new ItemStack(Items.ENDER_EYE), new ItemStack(Items.NETHER_STAR)};
-    static final Component[] TAB_LABELS = {Component.translatable("screen.forgebound.tab.engrave.short"), Component.translatable("screen.forgebound.tab.transfer.short"), Component.translatable("screen.forgebound.tab.enhance.short")};
-    static final Component[] TAB_TIPS = {Component.translatable("screen.forgebound.tab.engrave"), Component.translatable("screen.forgebound.tab.transfer"), Component.translatable("screen.forgebound.tab.enhance")};
-    private static final int BTN_X = 98, BTN_Y = 130, BTN_W = 64, BTN_H = 18;
-    private static final int LIST_X = RIGHT_X + 5, LIST_Y = 42, ROW_H = 11, BOX = 7;
+    private static final int LIST_Y = 46, ROW_H = 12, BOX = 7;
     private int selected = -1;
 
     public EngraveScreen(EngraveMenu menu, Inventory inv, Component title) {
         super(menu, inv, title);
-        imageWidth = W;
-        imageHeight = H;
-        inventoryLabelX = INV_X;
-        inventoryLabelY = INV_Y - 11;
+        imageWidth = RuneUi.W;
+        imageHeight = RuneUi.H;
+        inventoryLabelX = EngraveMenu.INV_X;
+        inventoryLabelY = EngraveMenu.INV_Y - 10;
     }
 
     private int rowAt(double mx, double my) {
         int x = (int) mx - leftPos, y = (int) my - topPos;
-        if (x < LIST_X || x >= RIGHT_X + RIGHT_W - 3 || y < LIST_Y) return -1;
-        int i = (y - LIST_Y) / ROW_H;
+        if (x < LIST_X || x >= LIST_X + LIST_W || y < LIST_Y - 2) return -1;
+        int i = (y - LIST_Y + 2) / ROW_H;
         return i < menu.offered().size() ? i : -1;
     }
 
@@ -73,8 +70,7 @@ public class EngraveScreen extends AbstractContainerScreen<EngraveMenu> {
                 minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 0.8F));
                 return true;
             }
-            Enhancement e = selection();
-            if (e != null && over(mx, my, leftPos + BTN_X, topPos + BTN_Y, BTN_W, BTN_H) && menu.blocked(minecraft.player, e) == null) {
+            if (ready() && over(mx, my, leftPos + BTN_X, topPos + BTN_Y, BTN_W, BTN_H)) {
                 minecraft.gameMode.handleInventoryButtonClick(menu.containerId, selected);
                 minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F));
                 return true;
@@ -85,6 +81,30 @@ public class EngraveScreen extends AbstractContainerScreen<EngraveMenu> {
 
     private boolean engraved(Enhancement e) {
         return e != null && Enhancements.get(menu.gear()).contains(e);
+    }
+
+    private boolean ready() {
+        Enhancement e = selection();
+        return e != null && minecraft != null && minecraft.player != null && menu.blocked(minecraft.player, e) == null;
+    }
+
+    /** The item after the selected engraving or removal. */
+    private ItemStack preview() {
+        Enhancement e = selection();
+        if (e == null || menu.gear().isEmpty() || (!engraved(e) && Enhancements.free(menu.gear()) <= 0)) return ItemStack.EMPTY;
+        ItemStack out = menu.gear().copy();
+        Map<Enhancement, Integer> m = new LinkedHashMap<>(Enhancements.levels(out));
+        if (m.remove(e) == null) m.put(e, 1);
+        Enhancements.set(out, m);
+        return out;
+    }
+
+    private int levels() {
+        return menu.gear().isEmpty() || engraved(selection()) ? 0 : Enhancements.applyLevels(menu.tier());
+    }
+
+    private boolean canPayLevels(int n) {
+        return minecraft == null || minecraft.player == null || minecraft.player.getAbilities().instabuild || minecraft.player.experienceLevel >= n;
     }
 
     @Override
@@ -99,9 +119,14 @@ public class EngraveScreen extends AbstractContainerScreen<EngraveMenu> {
             g.renderTooltip(font, e.line(Math.max(1, Enhancements.level(menu.gear(), e))), mx, my);
         } else if (over(mx, my, leftPos + BTN_X, topPos + BTN_Y, BTN_W, BTN_H) && minecraft != null && minecraft.player != null) {
             Enhancement e = selection();
-            Component why = e == null ? Component.translatable("screen.forgebound.engrave.select") : menu.blocked(minecraft.player, e);
+            Component why = menu.gear().isEmpty() ? Component.translatable("screen.forgebound.engrave.place")
+                    : e == null ? Component.translatable("screen.forgebound.engrave.select") : menu.blocked(minecraft.player, e);
             if (why != null) g.renderTooltip(font, why.copy().withColor(0xFF6B6B), mx, my);
             else g.renderTooltip(font, e.line(Math.max(1, Enhancements.level(menu.gear(), e))), mx, my);
+        } else if (onResult(mx, my, leftPos, topPos) && !preview().isEmpty()) {
+            g.renderTooltip(font, preview(), mx, my);
+        } else if (levels() > 0 && over(mx, my, leftPos + GEAR_X, topPos + TOP_Y, 16, 16)) {
+            g.renderTooltip(font, Component.translatable("screen.forgebound.engrave.levels", levels()), mx, my);
         } else {
             renderTooltip(g, mx, my);
         }
@@ -111,70 +136,57 @@ public class EngraveScreen extends AbstractContainerScreen<EngraveMenu> {
     protected void renderLabels(GuiGraphics g, int mx, int my) {
         g.drawString(font, playerInventoryTitle, inventoryLabelX, inventoryLabelY, LAVENDER, false);
         ItemStack gear = menu.gear();
-        Enhancement sel = selection();
         if (gear.isEmpty()) {
-            smallCentered(g, Component.translatable("screen.forgebound.engrave.place"), 130, 72, MUTED);
+            smallCentered(g, Component.translatable("screen.forgebound.engrave.place"), MID, 119, FAINT);
         } else {
             Tier tier = menu.tier();
-            smallCentered(g, Component.literal("Tier " + tier.roman() + " · ").append(tier.displayName()), 130, 69, tier.color());
+            smallCentered(g, Component.literal("Tier " + tier.roman() + " · " + tier.displayName().getString()), MID, 114, onPaper(tier.color()));
             int have = Enhancements.get(gear).size(), max = Enhancements.slots(tier);
-            smallCentered(g, Component.translatable("screen.forgebound.engrave.count", have, max), 130, 77, have >= max ? 0xFFB347 : LAVENDER);
+            smallCentered(g, Component.translatable("screen.forgebound.engrave.count", have, max), MID, 123, have >= max ? GOLD_INK : INK);
+            int shards = engraved(selection()) ? Enhancements.removeShards(tier) : Enhancements.applyShards(tier);
+            tinyCentered(g, Component.literal(menu.shards() + "/" + shards), LEFT_X + 4, GEAR_Y + 20, menu.shards() >= shards ? OK : BAD);
         }
-        header(g, font, CENTER_X, CENTER_W, 86, Component.translatable("screen.forgebound.engrave.cost"));
-        if (!gear.isEmpty()) {
-            Tier tier = menu.tier();
-            boolean removing = engraved(sel);
-            int shards = removing ? Enhancements.removeShards(tier) : Enhancements.applyShards(tier);
-            Slot shard = menu.slots.get(EngraveMenu.SHARD);
-            smallCentered(g, Component.literal(menu.shards() + "/" + shards), shard.x + 8, shard.y + 19, menu.shards() >= shards ? GREEN : RED);
-            int levels = removing ? 0 : Enhancements.applyLevels(tier);
-            boolean ok = levels == 0 || minecraft == null || minecraft.player == null || minecraft.player.getAbilities().instabuild || minecraft.player.experienceLevel >= levels;
-            small(g, font, Component.translatable("screen.forgebound.engrave.levels", levels), 112, 104, ok ? GREEN : RED);
-            small(g, font, Component.translatable(removing ? "screen.forgebound.engrave.no_refund" : "screen.forgebound.engrave.per"), 112, 112, MUTED);
-        }
-        // right: the checklist
-        header(g, font, RIGHT_X, RIGHT_W, 28, Component.translatable("screen.forgebound.engrave.available"));
+        heading(g, font, Component.translatable("screen.forgebound.engrave.available"));
         List<Enhancement> offered = menu.offered();
         if (offered.isEmpty()) {
-            wrapped(g, font, Component.translatable("screen.forgebound.engrave.hint"), LIST_X + 1, 44, RIGHT_W - 12, 6, MUTED);
+            wrapped(g, font, Component.translatable("screen.forgebound.engrave.hint"), LIST_X, LIST_Y + 1, LIST_W, 8, FAINT);
             return;
         }
         List<Enhancement> have = Enhancements.get(gear);
-        int hover = rowAt(mx, my);
         for (int i = 0; i < offered.size(); i++) {
             Enhancement e = offered.get(i);
             int y = LIST_Y + i * ROW_H;
             boolean on = have.contains(e);
-            if (i == selected) g.fill(LIST_X - 2, y - 2, RIGHT_X + RIGHT_W - 3, y + ROW_H - 2, 0x50FFD15C);
-            else if (i == hover) g.fill(LIST_X - 2, y - 2, RIGHT_X + RIGHT_W - 3, y + ROW_H - 2, 0x25FFFFFF);
             String v = e.value(Math.max(1, Enhancements.level(gear, e)));
-            int vx = RIGHT_X + RIGHT_W - 6 - (int) (font.width(v) * 0.75F);
-            fitted(g, font, e.displayName(), LIST_X + BOX + 3, y, vx - (LIST_X + BOX + 5), on ? GREEN : IVORY);
-            small(g, font, Component.literal(v), vx, y + 1, on ? GREEN : GOLD_LIGHT & 0xFFFFFF);
+            int vx = LIST_X + LIST_W - 1 - (int) (font.width(v) * 0.75F);
+            fitted(g, font, e.displayName(), LIST_X + BOX + 4, y, vx - (LIST_X + BOX + 6), on ? VIOLET_INK : INK);
+            small(g, font, Component.literal(v), vx, y + 1, on ? OK : GOLD_INK);
         }
     }
 
     @Override
     protected void renderBg(GuiGraphics g, float partial, int mx, int my) {
         int x = leftPos, y = topPos;
-        panel(g, font, x, y, title);
-        tabs(g, font, x, y, 0, mx, my, TAB_ICONS, TAB_LABELS);
-        runeCircle(g, x + 105, y + 52, 14, VIOLET);
-        List<Enhancement> have = Enhancements.get(menu.gear());
-        List<Enhancement> offered = menu.offered();
+        boolean ready = ready();
+        background(g, font, x, y, title, 0, mx, my, ready);
+        List<Enhancement> have = Enhancements.get(menu.gear()), offered = menu.offered();
+        int hover = rowAt(mx, my);
         for (int i = 0; i < offered.size(); i++) {
-            int bx = x + LIST_X, by = y + LIST_Y + i * ROW_H;
+            int bx = x + LIST_X + 1, by = y + LIST_Y + i * ROW_H;
+            if (i == selected || i == hover) g.fill(x + LIST_X - 1, by - 2, x + LIST_X + LIST_W + 1, by + ROW_H - 2, i == selected ? 0x505A2E9E : 0x205A2E9E);
             boolean on = have.contains(offered.get(i));
-            g.fill(bx, by, bx + BOX, by + BOX, on ? 0xFF6A4A12 : 0xFF1A1424);
-            frame(g, bx, by, BOX, BOX, on ? GOLD_LIGHT : STEEL);
-            if (on) g.fill(bx + 2, by + 2, bx + BOX - 2, by + BOX - 2, GOLD_LIGHT);
+            g.fill(bx, by, bx + BOX, by + BOX, on ? 0xFFD9C8F0 : 0xFFF3EBD6);
+            frame(g, bx, by, BOX, BOX, on ? 0xFF5A2E9E : 0xFF9C937F);
+            if (on) g.fill(bx + 2, by + 2, bx + BOX - 2, by + BOX - 2, 0xFF5A2E9E);
         }
-        for (Slot s : menu.slots) slot(g, x + s.x - 1, y + s.y - 1, s.index == EngraveMenu.GEAR);
-        if (!menu.slots.get(EngraveMenu.GEAR).hasItem()) ghost(g, x + 97, y + 44, new ItemStack(Items.IRON_SWORD));
-        if (!menu.slots.get(EngraveMenu.SHARD).hasItem()) ghost(g, x + 88, y + 100, new ItemStack(ModContent.ARCANE_SHARD.get()));
-        Enhancement sel = selection();
-        boolean ok = sel != null && minecraft != null && minecraft.player != null && menu.blocked(minecraft.player, sel) == null;
-        Component label = Component.translatable(engraved(sel) ? "screen.forgebound.engrave.remove_btn" : "screen.forgebound.engrave.apply_btn");
-        button(g, font, x + BTN_X, y + BTN_Y, BTN_W, BTN_H, label, ok, over(mx, my, x + BTN_X, y + BTN_Y, BTN_W, BTN_H));
+        Slot shard = menu.slots.get(EngraveMenu.SHARD);
+        if (menu.gear().isEmpty()) RuneUi.ghost(g, x + GEAR_X, y + GEAR_Y, new ItemStack(Items.IRON_SWORD));
+        if (!shard.hasItem()) RuneUi.ghost(g, x + shard.x, y + shard.y, shard());
+        runeSocket(g, x + RIGHT_SOCKET_X, y + GEAR_Y);
+        xpSocket(g, font, x + GEAR_X, y + TOP_Y, levels(), canPayLevels(levels()));
+        tierSocket(g, font, x + GEAR_X, y + BOTTOM_Y, menu.gear(), menu.tier().roman(), menu.tier().color());
+        result(g, x + RESULT_X, y + RESULT_Y, preview(), ready);
+        press(g, font, x + BTN_X, y + BTN_Y, Component.translatable(engraved(selection()) ? "screen.forgebound.engrave.remove_btn" : "screen.forgebound.engrave.apply_btn"), ready,
+                over(mx, my, x + BTN_X, y + BTN_Y, BTN_W, BTN_H));
     }
 }

@@ -6,7 +6,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * The FORGEBOUND screen kit (Forge Anvil and Rune Engraving Table): a 300 x 262 obsidian panel with a double antique
+ * The FORGEBOUND screen kit (Forge Anvil; the Rune Engraving Table has its own look, RuneUi): a 300 x 262 obsidian panel with a double antique
  * gold frame and corner studs, a gold title banner, a labelled tab column on the left, a centre work panel and a right
  * info panel with gold-cornered steel insets, and the player inventory centred below. Drawn without textures.
  */

@@ -154,7 +154,7 @@ public class RerollMenu extends AbstractContainerMenu {
     public boolean clickMenuButton(Player p, int id) {
         if (!(p instanceof ServerPlayer sp)) return false;
         if (id == BUTTON_REFORGE_TAB) {
-            access.execute((level, pos) -> sp.openMenu(ForgeAnvilMenu.provider(level, pos)));
+            access.execute((level, pos) -> com.forgebound.content.MenuTabs.open(sp, ForgeAnvilMenu.provider(level, pos)));
             return true;
         }
         if (id == BUTTON_SEAL || id == BUTTON_SEAL + 1) {

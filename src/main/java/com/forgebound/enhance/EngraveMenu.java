@@ -32,7 +32,9 @@ import java.util.Map;
  */
 public class EngraveMenu extends AbstractContainerMenu {
     public static final int GEAR = 0, SHARD = 1, SIZE = 2;
-    public static final int INV_Y = 178, INV_X = 70;
+    public static final int INV_Y = 178, INV_X = 89;
+    /** Socket positions shared by the table's three tabs. */
+    public static final int GEAR_X = 120, GEAR_Y = 64, LEFT_X = 97, RIGHT_X = 143, RESULT_X = 200;
     public static final int BUTTON_TRANSFER_TAB = 101, BUTTON_ENHANCE_TAB = 102;
 
     private final ContainerLevelAccess access;
@@ -53,7 +55,7 @@ public class EngraveMenu extends AbstractContainerMenu {
         super(ModContent.ENGRAVE_MENU.get(), id);
         this.access = access;
         this.player = inv.player;
-        addSlot(new Slot(container, GEAR, 97, 44) {
+        addSlot(new Slot(container, GEAR, GEAR_X, GEAR_Y) {
             @Override
             public boolean mayPlace(ItemStack stack) {
                 return GearType.isGear(stack);
@@ -64,14 +66,14 @@ public class EngraveMenu extends AbstractContainerMenu {
                 return 1;
             }
         });
-        addSlot(new Slot(container, SHARD, 88, 100) {
+        addSlot(new Slot(container, SHARD, LEFT_X, GEAR_Y) {
             @Override
             public boolean mayPlace(ItemStack stack) {
                 return stack.is(ModContent.ARCANE_SHARD.get());
             }
         });
-        for (int r = 0; r < 3; r++) for (int c = 0; c < 9; c++) addSlot(new Slot(inv, c + r * 9 + 9, 70 + c * 18, INV_Y + r * 18));
-        for (int c = 0; c < 9; c++) addSlot(new Slot(inv, c, 70 + c * 18, INV_Y + 58));
+        for (int r = 0; r < 3; r++) for (int c = 0; c < 9; c++) addSlot(new Slot(inv, c + r * 9 + 9, INV_X + c * 18, INV_Y + r * 18));
+        for (int c = 0; c < 9; c++) addSlot(new Slot(inv, c, INV_X + c * 18, INV_Y + 58));
     }
 
     public static MenuProvider provider(Level level, BlockPos pos) {
@@ -118,7 +120,7 @@ public class EngraveMenu extends AbstractContainerMenu {
     public boolean clickMenuButton(Player p, int id) {
         if (!(p instanceof ServerPlayer sp)) return false;
         if (id == BUTTON_TRANSFER_TAB || id == BUTTON_ENHANCE_TAB) {
-            access.execute((level, pos) -> sp.openMenu(id == BUTTON_TRANSFER_TAB ? TransferMenu.provider(level, pos) : EnhanceMenu.provider(level, pos)));
+            access.execute((level, pos) -> com.forgebound.content.MenuTabs.open(sp, id == BUTTON_TRANSFER_TAB ? TransferMenu.provider(level, pos) : EnhanceMenu.provider(level, pos)));
             return true;
         }
         List<Enhancement> offered = offered();

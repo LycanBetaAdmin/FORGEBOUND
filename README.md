@@ -45,6 +45,8 @@ Forge Anvil with dimensional metals and reforge materials.
   experience. Apothic Attributes ones only appear when that mod is installed.
 - **Transfer tab**: moves every enhancement to another item of the same kind (free slots needed); 2 Arcane Shards and
   2 Crystal Dust per enhancement; levels move too. The source keeps ones the target already had.
+- The table's screen (`client/RuneUi`, background from `tools/texgen/GenRuneTableGui.java`): a parchment page with the item in a rune
+  circle, its materials, XP cost and tier in the sockets, and the result after the arrow.
 - **Enhance tab**: raises an engraved enhancement from level I to V (never fails); each level adds 50% of its base bonus. Level L
   costs (engraving shards) x (L - 1) Arcane Shards, 2 x (L - 1) Crystal Dust and (engraving XP) + L levels. Removing an
   enhancement loses its level. Config: `enhance_max_level`, `enhance_bonus_per_level`, `enhance_dust_per_level`.

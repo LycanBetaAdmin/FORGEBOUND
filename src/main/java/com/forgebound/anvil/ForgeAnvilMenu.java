@@ -195,7 +195,7 @@ public class ForgeAnvilMenu extends AbstractContainerMenu {
     @Override
     public boolean clickMenuButton(Player p, int id) {
         if (id == BUTTON_REROLL_TAB && p instanceof ServerPlayer sp) {
-            access.execute((level, pos) -> sp.openMenu(rerollProvider(level, pos)));
+            access.execute((level, pos) -> com.forgebound.content.MenuTabs.open(sp, rerollProvider(level, pos)));
             return true;
         }
         if (id != 0 || !(p instanceof ServerPlayer)) return false;

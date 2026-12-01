@@ -50,7 +50,7 @@ public class EnhanceMenu extends AbstractContainerMenu {
     public EnhanceMenu(int id, Inventory inv, ContainerLevelAccess access) {
         super(ModContent.ENHANCE_MENU.get(), id);
         this.access = access;
-        addSlot(new Slot(container, GEAR, 97, 44) {
+        addSlot(new Slot(container, GEAR, EngraveMenu.GEAR_X, EngraveMenu.GEAR_Y) {
             @Override
             public boolean mayPlace(ItemStack stack) {
                 return GearType.isGear(stack);
@@ -61,13 +61,13 @@ public class EnhanceMenu extends AbstractContainerMenu {
                 return 1;
             }
         });
-        addSlot(new Slot(container, SHARD, 88, 100) {
+        addSlot(new Slot(container, SHARD, EngraveMenu.LEFT_X, EngraveMenu.GEAR_Y) {
             @Override
             public boolean mayPlace(ItemStack stack) {
                 return stack.is(ModContent.ARCANE_SHARD.get());
             }
         });
-        addSlot(new Slot(container, DUST, 110, 100) {
+        addSlot(new Slot(container, DUST, EngraveMenu.RIGHT_X, EngraveMenu.GEAR_Y) {
             @Override
             public boolean mayPlace(ItemStack stack) {
                 return stack.is(ModContent.CRYSTAL_DUST.get());
@@ -122,7 +122,7 @@ public class EnhanceMenu extends AbstractContainerMenu {
     public boolean clickMenuButton(Player p, int id) {
         if (!(p instanceof ServerPlayer sp)) return false;
         if (id == BUTTON_ENGRAVE_TAB || id == BUTTON_TRANSFER_TAB) {
-            access.execute((level, pos) -> sp.openMenu(id == BUTTON_ENGRAVE_TAB ? EngraveMenu.provider(level, pos) : TransferMenu.provider(level, pos)));
+            access.execute((level, pos) -> com.forgebound.content.MenuTabs.open(sp, id == BUTTON_ENGRAVE_TAB ? EngraveMenu.provider(level, pos) : TransferMenu.provider(level, pos)));
             return true;
         }
         List<Enhancement> list = engraved();
