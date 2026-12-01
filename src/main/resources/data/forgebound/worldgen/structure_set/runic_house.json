@@ -1,0 +1,10 @@
+{
+  "structures": [{"structure": "forgebound:runic_house", "weight": 1}],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "spacing": 36,
+    "separation": 16,
+    "salt": 1740925863,
+    "exclusion_zone": {"other_set": "minecraft:villages", "chunk_count": 4}
+  }
+}
