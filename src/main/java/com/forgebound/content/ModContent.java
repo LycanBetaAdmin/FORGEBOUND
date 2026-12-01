@@ -123,6 +123,8 @@ public final class ModContent {
             MENUS.register("rune_engraving_table", () -> new MenuType<>(com.forgebound.enhance.EngraveMenu::new, FeatureFlags.VANILLA_SET));
     public static final DeferredHolder<MenuType<?>, MenuType<com.forgebound.enhance.TransferMenu>> TRANSFER_MENU =
             MENUS.register("rune_engraving_table_transfer", () -> new MenuType<>(com.forgebound.enhance.TransferMenu::new, FeatureFlags.VANILLA_SET));
+    public static final DeferredHolder<MenuType<?>, MenuType<com.forgebound.enhance.EnhanceMenu>> ENHANCE_MENU =
+            MENUS.register("rune_engraving_table_enhance", () -> new MenuType<>(com.forgebound.enhance.EnhanceMenu::new, FeatureFlags.VANILLA_SET));
 
     // ---- Ruinforged Crucible: the Disassembly Forge (phase 4; moved here from Eldoria RPG)
     public static final DeferredBlock<com.forgebound.disassembly.RuinforgedCrucibleBlock> CRUCIBLE = BLOCKS.register("ruinforged_crucible",

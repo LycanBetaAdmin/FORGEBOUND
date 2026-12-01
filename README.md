@@ -38,13 +38,16 @@ Forge Anvil with dimensional metals and reforge materials.
 
 ## Phase 3
 - **Rune Engraving Table** (crafted: Arcane Shards, book, amethyst blocks, enchanting table, obsidian).
-- **Enhance tab**: chosen bonuses (`forgebound:enhancements`). Slots by tier: 1 / 2 / 2 / 3 / 3 / 4 / 4. Engraving costs
+- **Engrave tab**: chosen bonuses (`forgebound:enhancements`). Slots by tier: 1 / 2 / 2 / 3 / 3 / 4 / 4. Engraving costs
   2 Arcane Shards per tier + (2 + tier) XP levels; removing costs half the shards, no refund. Melee: attack damage, attack
   speed, crit rate, crit damage, life steal, fire damage, armor pierce. Ranged: arrow damage, draw speed, crit. Armor:
   armor, toughness, max health, knockback resistance, speed, dodge, healing received. Tools: mining speed, luck, reach,
   experience. Apothic Attributes ones only appear when that mod is installed.
 - **Transfer tab**: moves every enhancement to another item of the same kind (free slots needed); 2 Arcane Shards and
-  2 Crystal Dust per enhancement; the source loses them.
+  2 Crystal Dust per enhancement; levels move too. The source keeps ones the target already had.
+- **Enhance tab**: raises an engraved enhancement from level I to V (never fails); each level adds 50% of its base bonus. Level L
+  costs (engraving shards) x (L - 1) Arcane Shards, 2 x (L - 1) Crystal Dust and (engraving XP) + L levels. Removing an
+  enhancement loses its level. Config: `enhance_max_level`, `enhance_bonus_per_level`, `enhance_dust_per_level`.
 
 ## Phase 4
 - **Ruinforged Crucible = the Disassembly Forge** (moved here from Eldoria RPG; `eldoria_rpg:ruinforged_crucible` is

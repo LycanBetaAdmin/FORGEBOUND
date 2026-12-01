@@ -29,6 +29,7 @@ import net.neoforged.neoforge.client.event.RenderTooltipEvent;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -150,7 +151,7 @@ public final class TooltipFrame {
         Font font = net.minecraft.client.Minecraft.getInstance().font;
         int width = 150;
         for (Either<FormattedText, TooltipComponent> e : in) width = Math.max(width, e.left().map(font::width).orElse(0));
-        for (Enhancement x : Enhancements.get(stack)) width = Math.max(width, font.width(x.line()) + 18);
+        for (Map.Entry<Enhancement, Integer> x : Enhancements.levels(stack).entrySet()) width = Math.max(width, font.width(x.getKey().line(x.getValue())) + 18);
         for (UniqueAttribute a : Uniques.get(stack)) width = Math.max(width, font.width(a.description(tier.level())) + 24);
         width = Math.min(width, MAX_WIDTH);
 
@@ -160,10 +161,10 @@ public final class TooltipFrame {
         out.add(Either.right(new Divider(tierColor, width)));
         out.addAll(stats);
 
-        List<Enhancement> enh = Enhancements.get(stack);
+        Map<Enhancement, Integer> enh = Enhancements.levels(stack);
         if (!enh.isEmpty()) {
             out.add(Either.right(new Banner(Component.translatable("tooltip.forgebound.section.enhancements", enh.size(), Enhancements.slots(tier)), STEEL_BLUE, width)));
-            for (Enhancement x : enh) out.add(Either.left(Component.literal(" ◇ ").withColor(STEEL_BLUE).append(x.line())));
+            enh.forEach((x, lv) -> out.add(Either.left(Component.literal(" ◇ ").withColor(STEEL_BLUE).append(x.line(lv)))));
         }
         if (!apoth.isEmpty()) {
             out.add(Either.right(new Banner(Component.translatable("tooltip.forgebound.section.affixes"), PURPLE, width)));

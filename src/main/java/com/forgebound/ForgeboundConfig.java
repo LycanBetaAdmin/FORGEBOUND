@@ -120,6 +120,18 @@ public final class ForgeboundConfig {
     @SerializedName("enhance_levels_base")
     public int enhanceLevelsBase = 2;
 
+    /** Enhance tab: how far an engraved enhancement can be raised (level 1 = just engraved). */
+    @SerializedName("enhance_max_level")
+    public int enhanceMaxLevel = 5;
+
+    /** Each level above 1 adds this share of the enhancement's base bonus. */
+    @SerializedName("enhance_bonus_per_level")
+    public double enhanceBonusPerLevel = 0.5;
+
+    /** Raising to level L costs (engraving shards) x (L - 1) Arcane Shards, this x (L - 1) Crystal Dust and (engraving XP levels) + L. */
+    @SerializedName("enhance_dust_per_level")
+    public int enhanceDustPerLevel = 2;
+
     /** Transfer cost per enhancement moved. */
     @SerializedName("transfer_shards_per_enhancement")
     public int transferShards = 2;
@@ -198,6 +210,9 @@ public final class ForgeboundConfig {
         if (read.rerollEssence == null || read.rerollEssence.length < 7) read.rerollEssence = d.rerollEssence;
         if (read.poolWeights == null || read.poolWeights.length < 3) read.poolWeights = d.poolWeights;
         if (read.uniqueScalePerTier < 0) read.uniqueScalePerTier = d.uniqueScalePerTier;
+        if (read.enhanceMaxLevel < 1) read.enhanceMaxLevel = d.enhanceMaxLevel;
+        if (read.enhanceBonusPerLevel < 0) read.enhanceBonusPerLevel = d.enhanceBonusPerLevel;
+        if (read.enhanceDustPerLevel < 0) read.enhanceDustPerLevel = d.enhanceDustPerLevel;
         if (read.secondChanceCooldown <= 0) read.secondChanceCooldown = d.secondChanceCooldown;
         if (read.enhancementSlots == null || read.enhancementSlots.length < 7) read.enhancementSlots = d.enhancementSlots;
         return read;

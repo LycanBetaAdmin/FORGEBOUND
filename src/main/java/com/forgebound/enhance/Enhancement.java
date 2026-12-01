@@ -1,5 +1,6 @@
 package com.forgebound.enhance;
 
+import com.forgebound.ForgeboundConfig;
 import com.forgebound.tier.GearType;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -108,11 +109,21 @@ public enum Enhancement {
         return out;
     }
 
-    /** "+6%" / "+1.5". */
-    public String value() {
-        double v = percent ? amount * 100 : amount;
-        String n = Math.abs(v - Math.rint(v)) < 1e-6 ? String.format(Locale.ROOT, "%.0f", v) : String.format(Locale.ROOT, "%.1f", v);
-        return "+" + n + (percent ? "%" : "");
+    /** The bonus at a level (1 = just engraved). */
+    public double amount(int level) {
+        return amount * (1 + ForgeboundConfig.get().enhanceBonusPerLevel * (Math.max(1, level) - 1));
+    }
+
+    /** "+6%" / "+1.5" / "+2.25". */
+    public String value(int level) {
+        double v = percent ? amount(level) * 100 : amount(level);
+        return "+" + java.math.BigDecimal.valueOf(v).setScale(2, java.math.RoundingMode.HALF_UP).stripTrailingZeros().toPlainString() + (percent ? "%" : "");
+    }
+
+    private static final String[] ROMAN = {"", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"};
+
+    public static String roman(int level) {
+        return level >= 0 && level < ROMAN.length ? ROMAN[level] : String.valueOf(level);
     }
 
     /** "Attack Damage". */
@@ -120,8 +131,9 @@ public enum Enhancement {
         return Component.translatable("enhancement.forgebound." + id());
     }
 
-    /** "+6% Attack Damage" in green. */
-    public MutableComponent line() {
-        return Component.literal(value() + " ").append(displayName()).withColor(0x80FF20);
+    /** "+6% Attack Damage" in green; a gold level numeral once it has been enhanced. */
+    public MutableComponent line(int level) {
+        MutableComponent c = Component.literal(value(level) + " ").append(displayName()).withColor(0x80FF20);
+        return level > 1 ? c.append(Component.literal(" " + roman(level)).withColor(0xFFD15C)) : c;
     }
 }

@@ -37,8 +37,9 @@ public class TransferScreen extends AbstractContainerScreen<TransferMenu> {
     @Override
     public boolean mouseClicked(double mx, double my, int button) {
         if (button == 0 && minecraft != null && minecraft.gameMode != null) {
-            if (tabAt(mx, my, leftPos, topPos, 2) == 0) {
-                minecraft.gameMode.handleInventoryButtonClick(menu.containerId, TransferMenu.BUTTON_ENGRAVE_TAB);
+            int tab = tabAt(mx, my, leftPos, topPos, EngraveScreen.TAB_ICONS.length);
+            if (tab == 0 || tab == 2) {
+                minecraft.gameMode.handleInventoryButtonClick(menu.containerId, tab == 0 ? TransferMenu.BUTTON_ENGRAVE_TAB : TransferMenu.BUTTON_ENHANCE_TAB);
                 return true;
             }
             if (over(mx, my, leftPos + BTN_X, topPos + BTN_Y, BTN_W, BTN_H) && menu.blocked() == null) {
@@ -53,9 +54,9 @@ public class TransferScreen extends AbstractContainerScreen<TransferMenu> {
     @Override
     public void render(GuiGraphics g, int mx, int my, float partial) {
         super.render(g, mx, my, partial);
-        int tab = tabAt(mx, my, leftPos, topPos, 2);
+        int tab = tabAt(mx, my, leftPos, topPos, EngraveScreen.TAB_ICONS.length);
         if (tab >= 0) {
-            g.renderTooltip(font, Component.translatable(tab == 0 ? "screen.forgebound.tab.enhance" : "screen.forgebound.tab.transfer"), mx, my);
+            g.renderTooltip(font, EngraveScreen.TAB_TIPS[tab], mx, my);
         } else if (over(mx, my, leftPos + BTN_X, topPos + BTN_Y, BTN_W, BTN_H)) {
             Component why = menu.blocked();
             g.renderTooltip(font, why == null ? Component.translatable("screen.forgebound.transfer.go", menu.moving().size()).withColor(0xFFD15C)
@@ -86,7 +87,7 @@ public class TransferScreen extends AbstractContainerScreen<TransferMenu> {
         List<Enhancement> move = menu.moving();
         int y = 44;
         for (Enhancement e : move.subList(0, Math.min(6, move.size()))) {
-            fitted(g, font, Component.literal("◇ ").append(e.line()), x, y, RIGHT_W - 12, GREEN);
+            fitted(g, font, Component.literal("◇ ").append(e.line(Enhancements.level(menu.source(), e))), x, y, RIGHT_W - 12, GREEN);
             y += 11;
         }
         if (move.isEmpty()) wrapped(g, font, Component.translatable("screen.forgebound.transfer.nothing"), x, 44, RIGHT_W - 12, 4, MUTED);

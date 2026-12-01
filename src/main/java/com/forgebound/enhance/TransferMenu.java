@@ -21,17 +21,19 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * The Rune Engraving Table's Transfer tab: moves every enhancement from the source item to the target item (same kind
- * of gear; ones the target already has stay behind). The target needs a free slot for each; it costs Arcane Shards
- * and Crystal Dust per enhancement moved. Button 1 transfers, 100 opens the Enhance tab.
+ * of gear, levels included; ones the target already has stay behind). The target needs a free slot for each; it costs Arcane Shards
+ * and Crystal Dust per enhancement moved. Button 1 transfers, 100 opens the Engrave tab, 102 the Enhance tab.
  */
 public class TransferMenu extends AbstractContainerMenu {
     public static final int SOURCE = 0, TARGET = 1, SHARD = 2, DUST = 3, SIZE = 4;
     public static final int INV_Y = EngraveMenu.INV_Y;
-    public static final int BUTTON_TRANSFER = 1, BUTTON_ENGRAVE_TAB = 100;
+    public static final int BUTTON_TRANSFER = 1, BUTTON_ENGRAVE_TAB = 100, BUTTON_ENHANCE_TAB = 102;
 
     private final ContainerLevelAccess access;
     private final Container container = new SimpleContainer(SIZE) {
@@ -129,18 +131,18 @@ public class TransferMenu extends AbstractContainerMenu {
     @Override
     public boolean clickMenuButton(Player p, int id) {
         if (!(p instanceof ServerPlayer sp)) return false;
-        if (id == BUTTON_ENGRAVE_TAB) {
-            access.execute((level, pos) -> sp.openMenu(EngraveMenu.provider(level, pos)));
+        if (id == BUTTON_ENGRAVE_TAB || id == BUTTON_ENHANCE_TAB) {
+            access.execute((level, pos) -> sp.openMenu(id == BUTTON_ENGRAVE_TAB ? EngraveMenu.provider(level, pos) : EnhanceMenu.provider(level, pos)));
             return true;
         }
         if (id != BUTTON_TRANSFER || blocked() != null) return false;
         List<Enhancement> move = moving();
         int shards = needShards(), dust = needDust();
         ItemStack src = container.getItem(SOURCE), dst = container.getItem(TARGET);
-        List<Enhancement> to = new ArrayList<>(Enhancements.get(dst));
-        to.addAll(move);
+        Map<Enhancement, Integer> from = new LinkedHashMap<>(Enhancements.levels(src)), to = new LinkedHashMap<>(Enhancements.levels(dst));
+        for (Enhancement e : move) to.put(e, from.remove(e));
         Enhancements.set(dst, to);
-        Enhancements.set(src, List.of());
+        Enhancements.set(src, from);
         container.removeItem(SHARD, shards);
         container.removeItem(DUST, dust);
         container.setItem(SOURCE, src);

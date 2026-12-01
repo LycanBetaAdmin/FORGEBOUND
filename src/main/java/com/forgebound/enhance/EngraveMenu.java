@@ -21,18 +21,19 @@ import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 
-import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
- * The Rune Engraving Table's Enhance tab: equipment on top, Arcane Shards below. Button i (0..) engraves the i-th
+ * The Rune Engraving Table's Engrave tab: equipment on top, Arcane Shards below. Button i (0..) engraves the i-th
  * enhancement offered for this kind of gear, or removes it when the item already carries it. Engraving costs Arcane
- * Shards and XP levels by tier; removing costs half the shards. 101 opens the Transfer tab.
+ * Shards and XP levels by tier; removing costs half the shards. 101 opens the Transfer tab, 102 the Enhance tab.
  */
 public class EngraveMenu extends AbstractContainerMenu {
     public static final int GEAR = 0, SHARD = 1, SIZE = 2;
     public static final int INV_Y = 178, INV_X = 70;
-    public static final int BUTTON_TRANSFER_TAB = 101;
+    public static final int BUTTON_TRANSFER_TAB = 101, BUTTON_ENHANCE_TAB = 102;
 
     private final ContainerLevelAccess access;
     private final Player player;
@@ -116,8 +117,8 @@ public class EngraveMenu extends AbstractContainerMenu {
     @Override
     public boolean clickMenuButton(Player p, int id) {
         if (!(p instanceof ServerPlayer sp)) return false;
-        if (id == BUTTON_TRANSFER_TAB) {
-            access.execute((level, pos) -> sp.openMenu(TransferMenu.provider(level, pos)));
+        if (id == BUTTON_TRANSFER_TAB || id == BUTTON_ENHANCE_TAB) {
+            access.execute((level, pos) -> sp.openMenu(id == BUTTON_TRANSFER_TAB ? TransferMenu.provider(level, pos) : EnhanceMenu.provider(level, pos)));
             return true;
         }
         List<Enhancement> offered = offered();
@@ -126,13 +127,13 @@ public class EngraveMenu extends AbstractContainerMenu {
         if (blocked(p, e) != null) return false;
         ItemStack gear = container.getItem(GEAR);
         Tier tier = tier();
-        List<Enhancement> list = new ArrayList<>(Enhancements.get(gear));
-        boolean removing = list.contains(e);
+        Map<Enhancement, Integer> list = new LinkedHashMap<>(Enhancements.levels(gear));
+        boolean removing = list.containsKey(e);
         if (removing) {
             list.remove(e);
             container.removeItem(SHARD, Enhancements.removeShards(tier));
         } else {
-            list.add(e);
+            list.put(e, 1);
             container.removeItem(SHARD, Enhancements.applyShards(tier));
             if (!p.getAbilities().instabuild) p.giveExperienceLevels(-Enhancements.applyLevels(tier));
         }

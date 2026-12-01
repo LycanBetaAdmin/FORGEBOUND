@@ -20,13 +20,15 @@ import java.util.List;
 import static com.forgebound.client.ForgeUi.*;
 
 /**
- * The Rune Engraving Table, Enhance tab: the item in a violet rune circle with its tier and "Enhancements n/max", the
+ * The Rune Engraving Table, Engrave tab: the item in a violet rune circle with its tier and "Enhancements n/max", the
  * cost (Arcane Shards and XP levels) and the Engrave / Remove button. On the right: Available Enhancements, a checklist
  * (engraved ones ticked in gold); click one to select it, then press the button.
  */
 public class EngraveScreen extends AbstractContainerScreen<EngraveMenu> {
-    static final ItemStack[] TAB_ICONS = {new ItemStack(Items.ENCHANTED_BOOK), new ItemStack(Items.ENDER_EYE)};
-    static final Component[] TAB_LABELS = {Component.translatable("screen.forgebound.tab.enhance.short"), Component.translatable("screen.forgebound.tab.transfer.short")};
+    // the table's three tabs, shared with TransferScreen (1) and EnhanceScreen (2)
+    static final ItemStack[] TAB_ICONS = {new ItemStack(Items.ENCHANTED_BOOK), new ItemStack(Items.ENDER_EYE), new ItemStack(Items.NETHER_STAR)};
+    static final Component[] TAB_LABELS = {Component.translatable("screen.forgebound.tab.engrave.short"), Component.translatable("screen.forgebound.tab.transfer.short"), Component.translatable("screen.forgebound.tab.enhance.short")};
+    static final Component[] TAB_TIPS = {Component.translatable("screen.forgebound.tab.engrave"), Component.translatable("screen.forgebound.tab.transfer"), Component.translatable("screen.forgebound.tab.enhance")};
     private static final int BTN_X = 98, BTN_Y = 130, BTN_W = 64, BTN_H = 18;
     private static final int LIST_X = RIGHT_X + 5, LIST_Y = 42, ROW_H = 11, BOX = 7;
     private int selected = -1;
@@ -60,8 +62,9 @@ public class EngraveScreen extends AbstractContainerScreen<EngraveMenu> {
     @Override
     public boolean mouseClicked(double mx, double my, int button) {
         if (button == 0 && minecraft != null && minecraft.gameMode != null && minecraft.player != null) {
-            if (tabAt(mx, my, leftPos, topPos, 2) == 1) {
-                minecraft.gameMode.handleInventoryButtonClick(menu.containerId, EngraveMenu.BUTTON_TRANSFER_TAB);
+            int tab = tabAt(mx, my, leftPos, topPos, TAB_ICONS.length);
+            if (tab == 1 || tab == 2) {
+                minecraft.gameMode.handleInventoryButtonClick(menu.containerId, tab == 1 ? EngraveMenu.BUTTON_TRANSFER_TAB : EngraveMenu.BUTTON_ENHANCE_TAB);
                 return true;
             }
             int row = rowAt(mx, my);
@@ -87,17 +90,18 @@ public class EngraveScreen extends AbstractContainerScreen<EngraveMenu> {
     @Override
     public void render(GuiGraphics g, int mx, int my, float partial) {
         super.render(g, mx, my, partial);
-        int tab = tabAt(mx, my, leftPos, topPos, 2);
+        int tab = tabAt(mx, my, leftPos, topPos, TAB_ICONS.length);
         int row = rowAt(mx, my);
         if (tab >= 0) {
-            g.renderTooltip(font, Component.translatable(tab == 0 ? "screen.forgebound.tab.enhance" : "screen.forgebound.tab.transfer"), mx, my);
+            g.renderTooltip(font, TAB_TIPS[tab], mx, my);
         } else if (row >= 0) {
-            g.renderTooltip(font, menu.offered().get(row).line(), mx, my);
+            Enhancement e = menu.offered().get(row);
+            g.renderTooltip(font, e.line(Math.max(1, Enhancements.level(menu.gear(), e))), mx, my);
         } else if (over(mx, my, leftPos + BTN_X, topPos + BTN_Y, BTN_W, BTN_H) && minecraft != null && minecraft.player != null) {
             Enhancement e = selection();
             Component why = e == null ? Component.translatable("screen.forgebound.engrave.select") : menu.blocked(minecraft.player, e);
             if (why != null) g.renderTooltip(font, why.copy().withColor(0xFF6B6B), mx, my);
-            else g.renderTooltip(font, e.line(), mx, my);
+            else g.renderTooltip(font, e.line(Math.max(1, Enhancements.level(menu.gear(), e))), mx, my);
         } else {
             renderTooltip(g, mx, my);
         }
@@ -143,7 +147,7 @@ public class EngraveScreen extends AbstractContainerScreen<EngraveMenu> {
             boolean on = have.contains(e);
             if (i == selected) g.fill(LIST_X - 2, y - 2, RIGHT_X + RIGHT_W - 3, y + ROW_H - 2, 0x50FFD15C);
             else if (i == hover) g.fill(LIST_X - 2, y - 2, RIGHT_X + RIGHT_W - 3, y + ROW_H - 2, 0x25FFFFFF);
-            String v = e.value();
+            String v = e.value(Math.max(1, Enhancements.level(gear, e)));
             int vx = RIGHT_X + RIGHT_W - 6 - (int) (font.width(v) * 0.75F);
             fitted(g, font, e.displayName(), LIST_X + BOX + 3, y, vx - (LIST_X + BOX + 5), on ? GREEN : IVORY);
             small(g, font, Component.literal(v), vx, y + 1, on ? GREEN : GOLD_LIGHT & 0xFFFFFF);

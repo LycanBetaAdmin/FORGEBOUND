@@ -20,11 +20,13 @@ import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
- * Enhancements on an item ({@code forgebound:enhancements}, a list of ids). How many fit depends on the tier
- * ({@code enhancement_slots}); each enhancement is an attribute modifier while the item is used in its slot.
+ * Enhancements on an item ({@code forgebound:enhancements}, a list of ids; "id:level" once raised above level 1). How many
+ * fit depends on the tier ({@code enhancement_slots}); each is an attribute modifier while the item is used in its slot.
  */
 public final class Enhancements {
     private static final DeferredRegister.DataComponents COMPONENTS = DeferredRegister.createDataComponents(Registries.DATA_COMPONENT_TYPE, Forgebound.MODID);
@@ -49,20 +51,47 @@ public final class Enhancements {
         return s != null && i < s.length ? s[i] : 1;
     }
 
-    public static List<Enhancement> get(ItemStack stack) {
+    /** The item's enhancements and their levels, in the order they were engraved. */
+    public static Map<Enhancement, Integer> levels(ItemStack stack) {
         List<String> ids = stack.get(ENHANCEMENTS.get());
-        if (ids == null || ids.isEmpty()) return List.of();
-        List<Enhancement> out = new ArrayList<>(ids.size());
+        if (ids == null || ids.isEmpty()) return Map.of();
+        Map<Enhancement, Integer> out = new LinkedHashMap<>();
         for (String id : ids) {
-            Enhancement e = Enhancement.byId(id);
-            if (e != null) out.add(e);
+            int k = id.indexOf(':'), level = 1;
+            if (k >= 0) {
+                try {
+                    level = Math.max(1, Integer.parseInt(id.substring(k + 1)));
+                } catch (NumberFormatException ignored) {
+                    // a damaged entry counts as level 1
+                }
+            }
+            Enhancement e = Enhancement.byId(k < 0 ? id : id.substring(0, k));
+            if (e != null) out.put(e, level);
         }
         return out;
     }
 
-    public static void set(ItemStack stack, List<Enhancement> list) {
-        if (list.isEmpty()) stack.remove(ENHANCEMENTS.get());
-        else stack.set(ENHANCEMENTS.get(), list.stream().map(Enhancement::id).toList());
+    public static List<Enhancement> get(ItemStack stack) {
+        return new ArrayList<>(levels(stack).keySet());
+    }
+
+    /** 0 = not on the item. */
+    public static int level(ItemStack stack, Enhancement e) {
+        return levels(stack).getOrDefault(e, 0);
+    }
+
+    public static void set(ItemStack stack, Map<Enhancement, Integer> levels) {
+        if (levels.isEmpty()) {
+            stack.remove(ENHANCEMENTS.get());
+            return;
+        }
+        List<String> ids = new ArrayList<>(levels.size());
+        levels.forEach((e, level) -> ids.add(level > 1 ? e.id() + ":" + level : e.id()));
+        stack.set(ENHANCEMENTS.get(), List.copyOf(ids));
+    }
+
+    public static int maxLevel() {
+        return ForgeboundConfig.get().enhanceMaxLevel;
     }
 
     public static int free(ItemStack stack) {
@@ -83,6 +112,19 @@ public final class Enhancements {
         return Math.max(1, applyShards(tier) / 2);
     }
 
+    /** Raising an enhancement to level {@code next} (2..). Never more than one stack. */
+    public static int upgradeShards(Tier tier, int next) {
+        return Math.min(64, applyShards(tier) * (next - 1));
+    }
+
+    public static int upgradeDust(int next) {
+        return Math.min(64, ForgeboundConfig.get().enhanceDustPerLevel * (next - 1));
+    }
+
+    public static int upgradeLevels(Tier tier, int next) {
+        return applyLevels(tier) + next;
+    }
+
     // ---- the bonuses
 
     private static EquipmentSlotGroup group(ItemStack stack) {
@@ -98,9 +140,7 @@ public final class Enhancements {
         ItemStack stack = event.getItemStack();
         if (!stack.has(ENHANCEMENTS.get())) return;
         EquipmentSlotGroup slot = group(stack);
-        for (Enhancement e : get(stack)) {
-            e.holder().ifPresent(h -> event.addModifier(h,
-                    new AttributeModifier(Forgebound.id("enh_" + e.id()), e.amount, e.operation), slot));
-        }
+        levels(stack).forEach((e, level) -> e.holder().ifPresent(h -> event.addModifier(h,
+                new AttributeModifier(Forgebound.id("enh_" + e.id()), e.amount(level), e.operation), slot)));
     }
 }
